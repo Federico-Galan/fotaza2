@@ -9,3 +9,6 @@ router.get('/gallery/:id', (req, res) => {
     const imageId = req.params.id;
     res.send(`Detalles de la imagen con ID: ${imageId}`);
 });
+
+
+module.exports = router;

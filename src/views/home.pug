@@ -1,0 +1,64 @@
+extends layaut.pug
+
+block metadata
+  title Fotaza2 - Página de inicio
+
+block content
+  .container-fluid
+    .row
+      .col-12
+        h1.text-center.my-4 Gestor de contenidos Fotaza2
+        p.text-center.mb-5 Bienvenido a tu aplicación de gestión de contenidos. Aquí podrás subir tus imágenes y descripciones para llevar un mejor control de tu portfolio.
+
+    .row
+      .col-12
+        #carouselExampleIndicators.carousel.slide(data-bs-ride='carousel')
+          style max-height: 500px; overflow: hidden;
+          .carousel-indicators
+            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='0', class='active', aria-current='true', aria-label='Slide 1')
+            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='1', aria-label='Slide 2')
+            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='2', aria-label='Slide 3')
+            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='3', aria-label='Slide 4')
+          .carousel-inner
+            .carousel-item.active
+              img.d-block.w-100(src='/uploads/1/uploads1.jpg', alt='Fotografía 1', style='height: 500px; object-fit: cover;')
+              .carousel-caption.d-none.d-md-block
+                h5 Primera imagen
+                p Esta es una muestra de galería publica.
+            .carousel-item
+              img.d-block.w-100(src='/uploads/15/uploads1.jpg', alt='Fotografía 2', style='height: 500px; object-fit: cover;')
+              .carousel-caption.d-none.d-md-block
+                h5 Segunda imagen
+                p Más contenido de tu portfolio.
+            .carousel-item
+              img.d-block.w-100(src='/uploads/22/uploads1.jpeg', alt='Fotografía 3', style='height: 500px; object-fit: cover;')
+              .carousel-caption.d-none.d-md-block
+                h5 Tercera imagen
+                p Gestiona tus fotos fácilmente.
+            .carousel-item
+              img.d-block.w-100(src='/uploads/3/uploads1.jpg', alt='Fotografía 4', style='height: 500px; object-fit: cover;')
+              .carousel-caption.d-none.d-md-block
+                h5 Cuarta imagen
+                p Sube y organiza tu contenido.
+          button.carousel-control-prev(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide='prev')
+            span.carousel-control-prev-icon(aria-hidden='true')
+            span.visually-hidden Previous
+          button.carousel-control-next(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide='next')
+            span.carousel-control-next-icon(aria-hidden='true')
+            span.visually-hidden Next
+
+    .row.mt-5
+      .col-md-6
+        .card
+          .card-body
+            h5.card-title Galería
+            p.card-text Dirígete a la sección de "Galería" para subir tus imágenes y agregar descripciones.
+            a.btn.btn-primary(href='/gallery') Ir a Galería
+      .col-md-6
+        .card
+          .card-body
+            h5.card-title Usuarios
+            p.card-text Puedes vender tus fotos a través de la sección "Usuarios" donde podrás iniciar sesión y gestionar tus ventas.
+            a.btn.btn-success(href='/users') Ir a Usuarios
+
+  
