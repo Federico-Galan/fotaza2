@@ -1,7 +1,6 @@
-
 html
   head
-    title Fotaza - #{title}
+    title #{title} | Fotaza
     meta(charset='UTF-8')
     meta(name='viewport', content='width=device-width, initial-scale=1.0')
     link(rel='stylesheet', href='/css/style.css')
@@ -9,7 +8,6 @@ html
     block metadata
 
   body
-  
     nav.navbar.navbar-expand-lg.navbar-dark.bg-dark
       .collapse.navbar-collapse#navbarTogglerDemo02
         ul.navbar-nav.me-auto.mb-2.mb-lg-0
@@ -23,12 +21,13 @@ html
         form.d-flex(role='search')
           input.form-control.me-2.mt-2(type='search', placeholder='Buscar', aria-label='Buscar')
           button.btn.btn-outline-success.mt-2(type='submit') Buscar
+
     main
       block content
-      
+
     footer.d-flex.flex-wrap.justify-content-between.align-items-center.py-3.my-4.border-top.bg-dark
       .container.align-items-center
-         p.col-md-4.mb-0.text-light.text-center.align-items-center © 2024 Fotaza - Todos los derechos reservados
+        p.col-md-4.mb-0.text-light.text-center.align-items-center &copy; 2024 Fotaza - Todos los derechos reservados
 
       script(src='/js/bootstrap/js/bootstrap.bundle.min.js')
-      block scripts
+      block scripts   
