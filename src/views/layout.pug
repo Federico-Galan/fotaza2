@@ -1,0 +1,62 @@
+html
+  head
+    title #{title} | Fotaza
+    meta(charset='UTF-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1.0')
+    link(rel='stylesheet', href='/css/bootstrap/css/bootstrap.min.css')
+    link(rel='stylesheet', href='/css/style.css')
+    block metadata
+
+  body
+    
+  
+    nav.navbar.navbar-expand-lg.navbar-dark.bg-dark
+      .container
+        a.navbar-brand(href='/') Fotaza2
+        button.navbar-toggler(type='button' data-bs-toggle='collapse' data-bs-target='#navbarNav')
+          span.navbar-toggler-icon
+        .collapse.navbar-collapse#navbarNav
+          ul.navbar-nav.me-auto
+            li.nav-item
+              a.nav-link(href='/') Home
+            li.nav-item
+              a.nav-link(href='/gallery') Galería
+            
+            if user && user.id
+              li.nav-item
+                a.nav-link(href='/my-posts') Mis Publicaciones
+              li.nav-item
+                a.nav-link(href='/notifications') Notificaciones
+          
+          ul.navbar-nav
+            if user && user.id
+              li.nav-item.dropdown
+                a.nav-link.dropdown-toggle(href='#' data-bs-toggle='dropdown' role='button')
+                  | 👤 Hola, #{user.nombre}
+                ul.dropdown-menu
+                  li
+                    a.dropdown-item(href='/profile') Mi Perfil
+                  li
+                    a.dropdown-item(href='/my-posts') Mis Publicaciones
+                  li
+                    a.dropdown-item(href='/collections') Mis Colecciones
+                  li
+                    hr.dropdown-divider
+                  li
+                    a.dropdown-item(href='/logout') Cerrar Sesión
+            else
+              li.nav-item
+                a.nav-link(href='/login') Iniciar Sesión
+              li.nav-item
+                a.nav-link(href='/register') Registrarse
+
+    main.container.mt-4
+      block content
+
+    footer.bg-dark.text-white.text-center.py-3.mt-5
+      .container
+        p.mb-0 &copy; 2024 Fotaza2 - Todos los derechos reservados
+
+    script(src='/js/bootstrap/js/bootstrap.bundle.min.js')
+    
+    block scripts

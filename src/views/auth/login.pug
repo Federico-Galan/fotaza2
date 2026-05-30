@@ -1,0 +1,25 @@
+extends ../layout.pug
+
+block content
+  .container.mt-5
+    .row.justify-content-center
+      .col-md-6
+        .card
+          .card-header.bg-success.text-white
+            h3.mb-0 Iniciar Sesión
+          .card-body
+            if error
+              .alert.alert-danger= error
+            
+            form(method="POST" action="/login")
+              .mb-3
+                label.form-label Email
+                input.form-control(type="email" name="email" required)
+              .mb-3
+                label.form-label Contraseña
+                input.form-control(type="password" name="password" required)
+              button.btn.btn-success.w-100(type="submit") Iniciar Sesión
+            hr
+            p.text-center
+              | ¿No tienes cuenta? 
+              a(href="/register") Registrarse
