@@ -1,0 +1,60 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    h1 Mis Publicaciones
+    
+    if posts && posts.length > 0
+      .row.mt-4
+        each post in posts
+          .col-md-4.mb-4
+            .card.h-100.shadow-sm
+              if post.Imagens && post.Imagens.length > 0 && post.Imagens[0]
+                a(href=`/posts/${post.id}`)
+                  img.card-img-top(src=post.Imagens[0].url alt=post.titulo style="height: 200px; object-fit: cover")
+              else
+                .card-img-top.bg-secondary.d-flex.align-items-center.justify-content-center(style="height: 200px")
+                  span.text-white Sin imagen
+              
+              .card-body
+                h5.card-title= post.titulo
+                p.card-text= post.descripcion ? post.descripcion.substring(0, 100) : 'Sin descripción'
+                .mb-2
+                  if post.Etiqueta && post.Etiqueta.length > 0
+                    each etiqueta in post.Etiqueta
+                      span.badge.bg-secondary.me-1 #{etiqueta.nombre}
+                  else
+                    span.badge.bg-secondary Sin etiquetas
+              
+              .card-footer.bg-transparent
+                .btn-group.w-100
+                  a.btn.btn-sm.btn-outline-primary(href=`/posts/${post.id}`) Ver
+                  a.btn.btn-sm.btn-outline-warning(href=`/posts/${post.id}/edit`) Editar
+                  button.btn.btn-sm.btn-outline-danger(type="button" onclick=`deletePost(${post.id})`) Eliminar
+    else
+      .alert.alert-info
+        | No tienes publicaciones aún. 
+        a(href="/posts/create") Crea tu primera publicación
+
+block scripts
+  script.
+    async function deletePost(postId) {
+      if (!confirm('¿Eliminar esta publicación permanentemente? Se eliminarán todas las imágenes asociadas.')) return;
+      
+      try {
+        const response = await fetch(`/posts/${postId}/delete`, {
+          method: 'DELETE',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          location.reload();
+        } else {
+          alert(data.error);
+        }
+      } catch (error) {
+        alert('Error al eliminar la publicación');
+      }
+    }

@@ -1,0 +1,91 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    .row
+      .col-md-8.offset-md-2
+        .card
+          .card-header.bg-primary.text-white
+            h3.mb-0 Nueva Publicación
+          
+          .card-body
+            if error
+              .alert.alert-danger.alert-dismissible.fade-show
+                button.btn-close(type="button" data-bs-dismiss="alert")
+                strong Error: 
+                | #{error}
+            
+            if success
+              .alert.alert-success
+                | #{success}
+            
+            form(method="POST" enctype="multipart/form-data")
+              .mb-3
+                label.form-label Título *
+                input.form-control(type="text" name="titulo" required)
+              
+              .mb-3
+                label.form-label Descripción
+                textarea.form-control(name="descripcion" rows="3")
+                small.text-muted Opcional
+              
+              .mb-3
+                label.form-label Imágenes * (máximo 10)
+                input.form-control(type="file" name="images" multiple accept="image/jpeg,image/png,image/jpg,image/gif,image/webp" required)
+                small.text-muted Formatos: JPG, PNG, GIF, WEBP. Máximo 5MB por imagen.
+              
+              .mb-3
+                label.form-label Etiquetas *
+                input.form-control(type="text" name="etiquetas" placeholder="naturaleza, paisaje, retrato, urbano" required)
+                small.text-muted Separa las etiquetas con comas. Ej: naturaleza, playa, atardecer
+              
+              .mb-3
+                label.form-label Licencia *
+                select.form-control(name="licencia" required)
+                  option(value="") Selecciona una licencia
+                  option(value="sin_copyright") Sin Copyright (Libre - sin marca de agua)
+                  option(value="copyright") Con Copyright (Protegida - con marca de agua)
+              
+              .mb-3#watermarkDiv(style="display:none")
+                label.form-label Texto para marca de agua
+                input.form-control(type="text" name="marca_agua_texto" placeholder="© Tu Nombre - 2024")
+                small.text-muted Ej: © Juan Pérez - Fotaza2
+              
+              .alert.alert-info
+                strong 💡 Consejo:
+                |  Si eliges "Con Copyright", se aplicará automáticamente una marca de agua a tus imágenes.
+                |  Las imágenes se optimizarán automáticamente para mejor rendimiento.
+              
+              button.btn.btn-primary(type="submit") Publicar
+              a.btn.btn-secondary.ms-2(href="/") Cancelar
+
+block scripts
+  script.
+    const licenciaSelect = document.querySelector('select[name="licencia"]');
+    const watermarkDiv = document.getElementById('watermarkDiv');
+    
+    licenciaSelect.addEventListener('change', function() {
+      if (this.value === 'copyright') {
+        watermarkDiv.style.display = 'block';
+      } else {
+        watermarkDiv.style.display = 'none';
+      }
+    });
+    
+    // Validar tamaño de archivos antes de subir
+    document.querySelector('form').addEventListener('submit', function(e) {
+      const files = document.querySelector('input[type="file"]').files;
+      if (files.length > 10) {
+        e.preventDefault();
+        alert('Máximo 10 imágenes por publicación');
+        return false;
+      }
+      
+      for (let file of files) {
+        if (file.size > 5 * 1024 * 1024) {
+          e.preventDefault();
+          alert(`La imagen ${file.name} excede 5MB`);
+          return false;
+        }
+      }
+    });

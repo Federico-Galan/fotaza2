@@ -1,0 +1,79 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    h1 Galería de Imágenes
+    
+    // Filtros y búsqueda
+    .card.mb-4
+      .card-body
+        form(method="GET" action="/gallery")
+          .row
+            .col-md-4
+              .mb-3
+                label.form-label Buscar
+                input.form-control(type="text" name="search" value=filtros.search placeholder="Título o descripción...")
+            .col-md-3
+              .mb-3
+                label.form-label Etiqueta
+                select.form-control(name="etiqueta")
+                  option(value="") Todas
+                  each etiqueta in etiquetas
+                    option(value=etiqueta.nombre selected=(filtros.etiqueta === etiqueta.nombre)) #{etiqueta.nombre}
+            .col-md-3
+              .mb-3
+                label.form-label Ordenar por
+                select.form-control(name="orden")
+                  option(value="reciente" selected=(filtros.orden === 'reciente')) Más recientes
+                  option(value="antiguo" selected=(filtros.orden === 'antiguo')) Más antiguos
+                  option(value="valoracion" selected=(filtros.orden === 'valoracion')) Mejor valorados
+            .col-md-2
+              .mb-3
+                label.form-label &nbsp;
+                button.btn.btn-primary.w-100(type="submit") Filtrar
+    
+    // Resultados
+    if publicaciones && publicaciones.length > 0
+      .row
+        each publicacion in publicaciones
+          .col-md-4.col-lg-3.mb-4
+            .card.h-100.shadow-sm
+              if publicacion.Imagens && publicacion.Imagens[0]
+                a(href=`/posts/${publicacion.id}`)
+                  img.card-img-top(
+                    src=publicacion.Imagens[0].url 
+                    alt=publicacion.titulo 
+                    style="height: 200px; object-fit: cover"
+                  )
+              else
+                .card-img-top.bg-secondary.d-flex.align-items-center.justify-content-center(style="height: 200px")
+                  span.text-white Sin imagen
+              
+              .card-body
+                h6.card-title
+                  a(href=`/posts/${publicacion.id}`).text-decoration-none.text-dark
+                    | #{publicacion.titulo}
+                p.card-text.small.text-muted
+                  if publicacion.Usuario
+                    | Por #{publicacion.Usuario.nombre}
+                  br
+                  | #{new Date(publicacion.created_at).toLocaleDateString()}
+                
+                if publicacion.Etiqueta && publicacion.Etiqueta.length > 0
+                  .mt-2
+                    each etiqueta in publicacion.Etiqueta.slice(0, 3)
+                      span.badge.bg-secondary.me-1 #{etiqueta.nombre}
+                    if publicacion.Etiqueta.length > 3
+                      span.badge.bg-secondary +#{publicacion.Etiqueta.length - 3}
+              
+              .card-footer.bg-transparent
+                small.text-muted
+                  | 📷 #{publicacion.Imagens ? publicacion.Imagens.length : 0} imágenes
+    else
+      .alert.alert-info.text-center
+        h4 No se encontraron imágenes
+        p Intenta con otros filtros o crea una nueva publicación
+        if user
+          a.btn.btn-primary(href="/posts/create") Crear publicación
+        else
+          a.btn.btn-primary(href="/login") Inicia sesión para publicar

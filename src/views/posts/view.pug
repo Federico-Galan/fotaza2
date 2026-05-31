@@ -1,0 +1,58 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    if success
+      .alert.alert-success.alert-dismissible.fade-show
+        button.btn-close(type="button" data-bs-dismiss="alert")
+        | ✅ #{success}
+    
+    if warning
+      .alert.alert-warning.alert-dismissible.fade-show
+        button.btn-close(type="button" data-bs-dismiss="alert")
+        | ⚠️ #{warning}
+  .container.mt-4
+    if post
+      .row
+        .col-md-8
+          .card.mb-4
+            .card-body
+              h1= post.titulo || 'Sin título'
+              p.text-muted 
+                if post.Usuario && post.Usuario.nombre
+                  | Por #{post.Usuario.nombre} | 
+                if post.created_at
+                  | #{new Date(post.created_at).toLocaleDateString()}
+              
+              if post.descripcion
+                p= post.descripcion
+              
+              hr
+              
+              // Galería de imágenes - Usando alias 'Imagens'
+              if post.Imagens && post.Imagens.length > 0
+                each imagen in post.Imagens
+                  .mb-4
+                    img.img-fluid.rounded(src=imagen.url alt=post.titulo || 'Imagen')
+                    .mt-2
+                      if imagen.licencia === 'copyright'
+                        span.badge.bg-danger.text-white Copyright ©
+                        if imagen.marca_agua_texto
+                          small.text-muted.ms-2 Marca de agua: #{imagen.marca_agua_texto}
+                      else
+                        span.badge.bg-success.text-white Libre de copyright
+                    hr
+              else
+                .alert.alert-warning
+                  | Esta publicación no tiene imágenes disponibles
+              
+              // Etiquetas 
+              if post.Etiqueta && post.Etiqueta.length > 0
+                .mb-3
+                  strong Etiquetas: 
+                  each etiqueta in post.Etiqueta
+                    span.badge.bg-secondary.me-1 #{etiqueta.nombre}
+              else
+                .mb-3
+                  strong Etiquetas: 
+                  span.badge.bg-secondary Ninguna

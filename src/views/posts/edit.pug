@@ -1,0 +1,113 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    .row
+      .col-md-8.offset-md-2
+        .card.mb-4
+          .card-header.bg-warning
+            h3.mb-0 Editar Publicación
+          
+          .card-body
+            if error
+              .alert.alert-danger= error
+            if success
+              .alert.alert-success= success
+            
+            form(method="POST" action=`/posts/${post.id}/update`)
+              .mb-3
+                label.form-label Título *
+                input.form-control(type="text" name="titulo" value=post.titulo required)
+              
+              .mb-3
+                label.form-label Descripción
+                textarea.form-control(name="descripcion" rows="3")= post.descripcion
+              
+              .mb-3
+                label.form-label Etiquetas *
+                input.form-control(type="text" name="etiquetas" value=etiquetasString required)
+                small.text-muted Separa las etiquetas con comas
+              
+              .mb-3.form-check
+                input.form-check-input(type="checkbox" name="comentarios_abiertos" checked=post.comentarios_abiertos)
+                label.form-check-label Comentarios abiertos
+              
+              button.btn.btn-warning(type="submit") Guardar Cambios
+              a.btn.btn-secondary.ms-2(href=`/posts/${post.id}`) Cancelar
+        
+        // Sección de imágenes existentes
+        .card.mb-4
+          .card-header.bg-info.text-white
+            h4.mb-0 Imágenes Actuales
+          .card-body
+            if post.Imagens && post.Imagens.length > 0
+              .row
+                each imagen in post.Imagens
+                  .col-md-4.mb-3
+                    .card
+                      img.card-img-top(src=imagen.url alt="Imagen" style="height: 150px; object-fit: cover")
+                      .card-body.text-center
+                        if imagen.licencia === 'copyright'
+                          span.badge.bg-danger.mb-2 Copyright
+                        else
+                          span.badge.bg-success.mb-2 Libre
+                        button.btn.btn-sm.btn-danger.mt-2(onclick=`deleteImage(${imagen.id})`) Eliminar
+            else
+              p.text-muted No hay imágenes en esta publicación
+        
+        // Formulario para agregar más imágenes
+        .card
+          .card-header.bg-success.text-white
+            h4.mb-0 Agregar Más Imágenes
+          .card-body
+            form(method="POST" action=`/posts/${post.id}/add-images` enctype="multipart/form-data")
+              .mb-3
+                label.form-label Seleccionar Imágenes
+                input.form-control(type="file" name="images" multiple accept="image/*")
+                small.text-muted Puedes agregar hasta 10 imágenes más
+              
+              .mb-3
+                label.form-label Licencia para nuevas imágenes
+                select.form-control(name="licencia")
+                  option(value="sin_copyright") Sin Copyright
+                  option(value="copyright") Con Copyright
+              
+              .mb-3#watermarkDiv(style="display:none")
+                label.form-label Marca de agua
+                input.form-control(type="text" name="marca_agua_texto" placeholder="© Tu Nombre")
+              
+              button.btn.btn-success(type="submit") Agregar Imágenes
+
+block scripts
+  script.
+    // Eliminar imagen
+    async function deleteImage(imageId) {
+      if (!confirm('¿Eliminar esta imagen permanentemente?')) return;
+      
+      try {
+        const response = await fetch(`/posts/image/${imageId}/delete`, {
+          method: 'DELETE',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          location.reload();
+        } else {
+          alert(data.error);
+        }
+      } catch (error) {
+        alert('Error al eliminar la imagen');
+      }
+    }
+    
+    // Mostrar/ocultar marca de agua según licencia
+    const licenciaSelect = document.querySelector('select[name="licencia"]');
+    const watermarkDiv = document.getElementById('watermarkDiv');
+    
+    if (licenciaSelect) {
+      licenciaSelect.addEventListener('change', function() {
+        watermarkDiv.style.display = this.value === 'copyright' ? 'block' : 'none';
+      });
+    }

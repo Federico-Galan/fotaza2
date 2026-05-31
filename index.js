@@ -21,11 +21,13 @@ const userRoutes = require("./src/routes/user");
 const galleryRoutes = require("./src/routes/galerry");
 const indexRoutes = require("./src/routes/home");
 const authRoutes = require("./src/routes/auth");
+const postsRoutes = require("./src/routes/posts");
 
 app.use(indexRoutes);
 app.use(userRoutes);
 app.use(galleryRoutes);
 app.use(authRoutes);
+app.use(postsRoutes);
 
 app.use((req, res) => {
     res.status(404).render("404", { title: "404 - Página no encontrada" });

@@ -1,30 +1,9 @@
 const express = require('express');
 const router = express.Router();
+const galleryController = require('../controllers/galleryController');
 
-router.get('/gallery', (req, res) => {
-    res.render('gallery', { 
-        title: 'Galería',
-        user: req.session.userId ? {
-            id: req.session.userId,
-            nombre: req.session.userNombre,
-            email: req.session.userEmail,
-            rol: req.session.userRole
-        } : null
-    });
-});
-
-router.get('/gallery/:id', (req, res) => {
-    const imageId = req.params.id;
-    res.render('gallery-detail', { 
-        title: 'Detalle de imagen',
-        imageId: imageId,
-        user: req.session.userId ? {
-            id: req.session.userId,
-            nombre: req.session.userNombre,
-            email: req.session.userEmail,
-            rol: req.session.userRole
-        } : null
-    });
-});
+// Ruta principal de galería
+router.get('/gallery', galleryController.showGallery);
+router.get('/gallery/image/:id', galleryController.viewImage);
 
 module.exports = router;
