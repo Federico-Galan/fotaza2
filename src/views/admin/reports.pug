@@ -1,0 +1,72 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    h1 Panel de Validador - Denuncias Pendientes
+    
+    if publicacionesConDenuncias && publicacionesConDenuncias.length > 0
+      each item in publicacionesConDenuncias
+        .card.mb-4
+          .card-header.bg-warning
+            h4.mb-0 Publicación: #{item.publicacion.titulo}
+            small.text-muted
+              | Autor: #{item.publicacion.Usuario.nombre} | 
+              | Denuncias: #{item.denuncias.length}
+          
+          .card-body
+            .row
+              .col-md-4
+                if item.publicacion.Imagens && item.publicacion.Imagens[0]
+                  img.img-fluid.rounded(src=item.publicacion.Imagens[0].url)
+              .col-md-8
+                h5 Denuncias:
+                each denuncia in item.denuncias
+                  .alert.alert-secondary
+                    strong #{denuncia.motivo}
+                    if denuncia.descripcion
+                      p.mt-1 #{denuncia.descripcion}
+                    small.text-muted
+                      | Denunciado por: #{denuncia.Usuario.nombre} | 
+                      | Fecha: #{new Date(denuncia.created_at).toLocaleString()}
+            
+            .mt-3
+              button.btn.btn-danger.me-2(onclick=`approveReport(${item.publicacion.id})`) 
+                | ❌ Dar de baja publicación
+              button.btn.btn-success(onclick=`rejectReports(${item.publicacion.id})`) 
+                | ✅ Desestimar denuncias
+  
+    else
+      .alert.alert-success
+        | No hay denuncias pendientes. ¡Todo está en orden!
+
+block scripts
+  script.
+    async function approveReport(publicacionId) {
+      if (!confirm('¿Dar de baja esta publicación? El usuario será penalizado.')) return;
+      
+      try {
+        const response = await fetch(`/admin/reports/${publicacionId}/approve`, {
+          method: 'POST'
+        });
+        const data = await response.json();
+        alert(data.message);
+        if (data.success) location.reload();
+      } catch (error) {
+        alert('Error al procesar');
+      }
+    }
+    
+    async function rejectReports(publicacionId) {
+      if (!confirm('¿Desestimar todas las denuncias de esta publicación?')) return;
+      
+      try {
+        const response = await fetch(`/admin/reports/${publicacionId}/reject`, {
+          method: 'POST'
+        });
+        const data = await response.json();
+        alert(data.message);
+        if (data.success) location.reload();
+      } catch (error) {
+        alert('Error al procesar');
+      }
+    }

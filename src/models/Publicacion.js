@@ -31,6 +31,10 @@ const Publicacion = sequelize.define('Publicacion', {
         type: DataTypes.BOOLEAN,
         defaultValue: true
     },
+    desactivada_por_denuncias: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false
+    },
     created_at: {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW

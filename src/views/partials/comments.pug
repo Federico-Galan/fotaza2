@@ -1,0 +1,51 @@
+// Componente de comentarios
+.comments-section.mt-4
+  .card
+    .card-header.d-flex.justify-content-between.align-items-center
+      h5.mb-0 Comentarios
+      if user && post && user.id === post.usuario_id
+        button.btn.btn-sm.btn-outline-secondary#toggleCommentsBtn
+          if post.comentarios_abiertos
+            | 🔓 Cerrar comentarios
+          else
+            | 🔒 Abrir comentarios
+    
+    .card-body
+      // Lista de comentarios
+      #commentsList.comments-list
+        .text-center.text-muted
+          .spinner-border.spinner-border-sm
+          span.ms-2 Cargando comentarios...
+      
+      // Formulario para nuevo comentario
+      if user
+        hr
+        form#commentForm
+          .mb-2
+            label.form-label Escribir un comentario
+            textarea.form-control(rows="2" placeholder="Escribe tu comentario..." maxlength="500")
+            small.text-muted
+              span#charCount 0
+              | /500 caracteres
+          .text-end
+            button.btn.btn-primary(type="submit") Publicar comentario
+      else
+        .alert.alert-info.mt-3
+          | Para comentar, debes 
+          a(href="/login") iniciar sesión
+
+// Template para un comentario (será usado por JavaScript)
+script#commentTemplate(type="text/template")
+  .comment-item.mb-3.p-3.bg-light.rounded
+    .d-flex.justify-content-between.align-items-start
+      .d-flex.align-items-center
+        <strong>{{nombre}}</strong>
+        <small class="text-muted ms-2">{{fecha}}</small>
+      .btn-group
+        if !esAutorComentario
+          <button class="btn btn-sm btn-outline-danger report-btn" data-id="{{id}}">🚩 Denunciar</button>
+        if esAutor || esDueñoPublicacion
+          <button class="btn btn-sm btn-outline-danger delete-btn" data-id="{{id}}">🗑️ Eliminar</button>
+    p.mt-2.mb-0 {{contenido}}
+    if denunciado && esDueñoPublicacion
+      <small class="text-warning">⚠️ Este comentario ha sido denunciado</small>

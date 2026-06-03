@@ -11,7 +11,7 @@ block content
       .alert.alert-warning.alert-dismissible.fade-show
         button.btn-close(type="button" data-bs-dismiss="alert")
         | ⚠️ #{warning}
-  .container.mt-4
+    
     if post
       .row
         .col-md-8
@@ -29,30 +29,117 @@ block content
               
               hr
               
-              // Galería de imágenes - Usando alias 'Imagens'
-              if post.Imagens && post.Imagens.length > 0
-                each imagen in post.Imagens
-                  .mb-4
-                    img.img-fluid.rounded(src=imagen.url alt=post.titulo || 'Imagen')
-                    .mt-2
-                      if imagen.licencia === 'copyright'
-                        span.badge.bg-danger.text-white Copyright ©
-                        if imagen.marca_agua_texto
-                          small.text-muted.ms-2 Marca de agua: #{imagen.marca_agua_texto}
-                      else
-                        span.badge.bg-success.text-white Libre de copyright
-                    hr
-              else
-                .alert.alert-warning
-                  | Esta publicación no tiene imágenes disponibles
+              // Galería de imágenes con valoraciones
+              - const imagenes = post.Imagens || post.Imagenes || []
+              if imagenes.length > 0
+                #imageCarousel.carousel.slide(data-bs-ride="carousel")
+                  .carousel-inner
+                    each imagen, index in imagenes
+                      .carousel-item(class=index === 0 ? 'active' : '' style="position: relative;")
+                        img.d-block.w-100(src=imagen.url alt=post.titulo style="max-height: 500px; object-fit: contain")
+                        .carousel-caption.bg-dark.bg-opacity-50.rounded.p-2
+                          if imagen.licencia === 'copyright'
+                            span.badge.bg-danger Copyright ©
+                            if imagen.marca_agua_texto
+                              small.ms-2 Marca de agua: #{imagen.marca_agua_texto}
+                          else
+                            span.badge.bg-success Libre de copyright
+                        
+                        if user && user.id !== post.usuario_id
+                          button.btn.btn-sm.btn-outline-danger.report-image-btn(
+                            data-imagen-id=imagen.id
+                            style="position: absolute; bottom: 10px; right: 10px; z-index: 10;"
+                          ) 🚩 Denunciar imagen
+                  
+                  button.carousel-control-prev(type="button" data-bs-target="#imageCarousel" data-bs-slide="prev")
+                    span.carousel-control-prev-icon
+                  button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
+                    span.carousel-control-next-icon
+                  
+                  // Componente de valoración para la imagen actual
+                  .rating-container.mt-4.p-3.bg-light.rounded.mx-auto(style="max-width: 400px" data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
+                    .d-flex.align-items-center.justify-content-center
+                      .star-rating(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
+                        each star in [1, 2, 3, 4, 5]
+                          i.star.far.fa-star(data-value=star style="font-size: 1.5rem; cursor: pointer; margin-right: 5px;")
+                      
+                      .rating-info.ms-3
+                        span.average-rating.text-warning.fw-bold 0
+                        span.text-muted.ms-1 (
+                        span.total-votes 0
+                        span.text-muted  valoraciones)
+                    
+                    .user-rating-message.mt-2.text-center(style="display: none;")
+                      small.text-success
+                  
+                  // Comentarios
+                  .comments-container.mt-4(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
+                    // Los comentarios se cargarán con JS
               
-              // Etiquetas 
-              if post.Etiqueta && post.Etiqueta.length > 0
+              hr
+              
+              // Etiquetas
+              - const etiquetas = post.Etiqueta || post.Etiquetas || []
+              if etiquetas.length > 0
                 .mb-3
                   strong Etiquetas: 
-                  each etiqueta in post.Etiqueta
+                  each etiqueta in etiquetas
                     span.badge.bg-secondary.me-1 #{etiqueta.nombre}
+        
+        .col-md-4
+          .card
+            .card-header
+              h5.mb-0 Acciones
+            .card-body
+              if user && user.id === post.usuario_id
+                a.btn.btn-warning.w-100.mb-2(href=`/posts/${post.id}/edit`) ✏️ Editar publicación
+                button.btn.btn-danger.w-100#deletePostBtn 🗑️ Eliminar publicación
+              else if user
+                button.btn.btn-success.w-100.mb-2 💚 Me Interesa
               else
-                .mb-3
-                  strong Etiquetas: 
-                  span.badge.bg-secondary Ninguna
+                a.btn.btn-primary.w-100(href='/login') Inicia sesión para interactuar
+    
+    // Sección de comentarios
+    .card.mt-4
+      .card-header.d-flex.justify-content-between.align-items-center
+        h5.mb-0 Comentarios
+        if user && post && user.id === post.usuario_id
+          button.btn.btn-sm.btn-outline-secondary#toggleCommentsBtn
+            if post.comentarios_abiertos
+              | 🔓 Cerrar comentarios
+            else
+              | 🔒 Abrir comentarios
+      
+      .card-body
+        #commentsList
+          .text-center.text-muted
+            .spinner-border.spinner-border-sm
+            span.ms-2 Cargando comentarios...
+        
+        if user
+          hr
+          form#commentForm
+            .mb-2
+              label.form-label Escribir un comentario
+              textarea.form-control(rows="2" placeholder="Escribe tu comentario..." maxlength="500")
+              small.text-muted
+                span#charCount 0
+                | /500 caracteres
+            .text-end
+              button.btn.btn-primary(type="submit") Publicar comentario
+        else
+          .alert.alert-info.mt-3
+            | Para comentar, debes 
+            a(href="/login") iniciar sesión
+
+block scripts
+  
+  script.
+    // Variables globales necesarias para scriptImagen.js
+    const imagenes = !{JSON.stringify(post.Imagens || post.Imagenes || [])};
+    const imagenId = imagenes.length > 0 ? imagenes[0].id : null;
+    const esDueñoPublicacion = #{user && user.id === post.usuario_id ? 'true' : 'false'};
+    const userId = #{user && user.id ? user.id : 'null'};
+    const postId = #{post && post.id ? post.id : 'null'};
+  
+  script(src='/js/scriptImagen.js')

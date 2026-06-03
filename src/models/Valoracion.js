@@ -37,6 +37,7 @@ const Valoracion = sequelize.define('Valoracion', {
     }
 }, {
     tableName: 'valoraciones',
+    timestamps: false,  
     indexes: [
         {
             unique: true,

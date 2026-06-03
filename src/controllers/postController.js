@@ -351,7 +351,7 @@ const updatePost = async (req, res) => {
             return res.status(403).send('No tienes permiso para editar esta publicación');
         }
         
-        // TODO: Verificar denuncias (cuando implementemos el sistema de denuncias)
+        // TODO: Verificar denuncias 
         // Por ahora, permitir edición siempre
         /*
         const denuncias = await Denuncia.count({

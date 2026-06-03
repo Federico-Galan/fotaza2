@@ -1,0 +1,15 @@
+extends layout.pug
+
+block content
+  .container.mt-5
+    .row.justify-content-center
+      .col-md-6.text-center
+        .error-template
+          h1.display-1.text-muted 404
+          h2 Página no encontrada
+          .error-details.mt-3
+            p Lo sentimos, la página que buscas no existe o ha sido eliminada.
+          .mt-4
+            a.btn.btn-primary(href="/")
+              i.fas.fa-home.me-2
+              | Volver al inicio

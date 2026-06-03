@@ -1,0 +1,157 @@
+// Componente de valoración con estrellas
+.star-rating-container.mt-2
+  .d-flex.align-items-center
+    .star-rating(data-imagen-id=imagenId)
+      each star in [1, 2, 3, 4, 5]
+        i.star.far.fa-star(data-value=star style="font-size: 1.5rem; cursor: pointer; margin-right: 5px;")
+    
+    .rating-info.ms-3
+      span.average-rating.text-warning.fw-bold 0
+      span.text-muted.ms-1 (
+      span.total-votes 0
+      span.text-muted  valoraciones)
+  
+  .user-rating-message.mt-1(style="display: none;")
+    small.text-success
+
+style.
+  .star-rating .star {
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .star-rating .star:hover,
+  .star-rating .star.active {
+    color: #ffc107;
+  }
+  .star-rating .star.far {
+    color: #ddd;
+  }
+
+script.
+  // Inicializar sistema de estrellas
+  function initStarRating(imagenId) {
+    const container = document.querySelector(`.star-rating[data-imagen-id="${imagenId}"]`);
+    if (!container) return;
+    
+    const stars = container.querySelectorAll('.star');
+    const avgSpan = document.querySelector(`.star-rating-container[data-imagen-id="${imagenId}"] .average-rating`);
+    const totalSpan = document.querySelector(`.star-rating-container[data-imagen-id="${imagenId}"] .total-votes`);
+    const messageSpan = document.querySelector(`.star-rating-container[data-imagen-id="${imagenId}"] .user-rating-message`);
+    
+    // Cargar valoración actual
+    fetch(`/api/ratings/${imagenId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          if (avgSpan) avgSpan.textContent = data.promedio || '0';
+          if (totalSpan) totalSpan.textContent = data.total || '0';
+          
+          if (data.userRating) {
+            stars.forEach(star => {
+              const value = parseInt(star.dataset.value);
+              if (value <= data.userRating) {
+                star.classList.remove('far');
+                star.classList.add('fas');
+                star.classList.add('active');
+              } else {
+                star.classList.remove('fas');
+                star.classList.add('far');
+                star.classList.remove('active');
+              }
+            });
+          }
+        }
+      });
+    
+    // Eventos de las estrellas
+    stars.forEach(star => {
+      star.addEventListener('mouseenter', () => {
+        const value = parseInt(star.dataset.value);
+        stars.forEach((s, i) => {
+          if (i < value) {
+            s.classList.remove('far');
+            s.classList.add('fas');
+          } else {
+            s.classList.remove('fas');
+            s.classList.add('far');
+          }
+        });
+      });
+      
+      star.addEventListener('mouseleave', () => {
+        // Restaurar según valor actual del usuario
+        fetch(`/api/ratings/${imagenId}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.success && data.userRating) {
+              stars.forEach(s => {
+                const val = parseInt(s.dataset.value);
+                if (val <= data.userRating) {
+                  s.classList.remove('far');
+                  s.classList.add('fas');
+                } else {
+                  s.classList.remove('fas');
+                  s.classList.add('far');
+                }
+              });
+            } else {
+              stars.forEach(s => {
+                s.classList.remove('fas');
+                s.classList.add('far');
+              });
+            }
+          });
+      });
+      
+      star.addEventListener('click', async () => {
+        const value = parseInt(star.dataset.value);
+        
+        try {
+          const response = await fetch(`/api/ratings/${imagenId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ puntuacion: value })
+          });
+          
+          const data = await response.json();
+          
+          if (data.success) {
+            // Actualizar estrellas
+            stars.forEach(s => {
+              const val = parseInt(s.dataset.value);
+              if (val <= value) {
+                s.classList.remove('far');
+                s.classList.add('fas');
+                s.classList.add('active');
+              } else {
+                s.classList.remove('fas');
+                s.classList.add('far');
+                s.classList.remove('active');
+              }
+            });
+            
+            // Actualizar promedio y total
+            const ratingResponse = await fetch(`/api/ratings/${imagenId}`);
+            const ratingData = await ratingResponse.json();
+            if (ratingData.success) {
+              if (avgSpan) avgSpan.textContent = ratingData.promedio || '0';
+              if (totalSpan) totalSpan.textContent = ratingData.total || '0';
+            }
+            
+            if (messageSpan) {
+              messageSpan.style.display = 'block';
+              messageSpan.innerHTML = `<i class="fas fa-check-circle text-success"></i> ¡Gracias por tu valoración! (${value}/5)`;
+              setTimeout(() => {
+                messageSpan.style.display = 'none';
+              }, 3000);
+            }
+          } else {
+            alert(data.error || 'Error al valorar');
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          alert('Error al valorar la imagen');
+        }
+      });
+    });
+  }
