@@ -1,0 +1,38 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    h1.mb-4 Publicaciones de usuarios que sigo
+    
+    if hayPublicaciones
+      .row
+        each publicacion in publicaciones
+          .col-md-4.col-lg-3.mb-4
+            .card.h-100.shadow-sm
+              if publicacion.Imagens && publicacion.Imagens[0]
+                a(href=`/posts/${publicacion.id}`)
+                  img.card-img-top(src=publicacion.Imagens[0].url alt=publicacion.titulo style="height: 200px; object-fit: cover")
+              else
+                .card-img-top.bg-secondary.d-flex.align-items-center.justify-content-center(style="height: 200px")
+                  span.text-white Sin imagen
+              
+              .card-body
+                h6.card-title
+                  a.text-decoration-none.text-dark(href=`/posts/${publicacion.id}`)= publicacion.titulo
+                
+                if publicacion.Usuario
+                  p.card-text.small.text-muted
+                    i.fas.fa-user
+                    |  #{publicacion.Usuario.nombre}
+                
+                small.text-muted #{new Date(publicacion.created_at).toLocaleDateString()}
+              
+              .card-footer.bg-transparent
+                i.fas.fa-image.me-1
+                | #{publicacion.Imagens ? publicacion.Imagens.length : 0} imágenes
+    else
+      .alert.alert-info.text-center
+        i.fas.fa-users.fa-3x.mb-3.d-block
+        h4 No estás siguiendo a nadie
+        p Sigue a otros usuarios para ver sus publicaciones aquí
+        a.btn.btn-primary(href="/users") Explorar usuarios

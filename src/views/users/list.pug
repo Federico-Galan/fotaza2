@@ -1,0 +1,75 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    h1.mb-4 Explorar Usuarios
+    
+    if usuarios && usuarios.length > 0
+      .row
+        each usuario in usuarios
+          .col-md-4.col-lg-3.mb-4
+            .card.h-100.text-center
+              .card-body
+                if usuario.avatar
+                  img.rounded-circle.mb-3(src=usuario.avatar alt=usuario.nombre style="width: 80px; height: 80px; object-fit: cover")
+                else
+                  .rounded-circle.bg-secondary.d-flex.align-items-center.justify-content-center.mx-auto.mb-3(style="width: 80px; height: 80px")
+                    span.text-white.h3 #{usuario.nombre.charAt(0).toUpperCase()}
+                
+                h5.card-title
+                  a.text-decoration-none(href=`/users/${usuario.id}`)= usuario.nombre
+                
+                p.text-muted.small
+                  if usuario.rol === 'admin'
+                    span.badge.bg-danger Admin
+                  else if usuario.rol === 'validador'
+                    span.badge.bg-warning Validador
+                  else
+                    span.badge.bg-secondary Usuario
+                
+                hr
+                
+                .row
+                  .col-6
+                    small.text-muted Publicaciones
+                    br
+                    strong #{usuario.publicaciones || 0}
+                  .col-6
+                    small.text-muted Seguidores
+                    br
+                    strong #{usuario.seguidores || 0}
+                
+                if user && user.id !== usuario.id
+                  hr
+                  button.btn.btn-sm.btn-outline-primary.follow-btn.w-100(data-user-id=usuario.id data-following="false")
+                    i.fas.fa-user-plus.me-1
+                    | Seguir
+    else
+      .alert.alert-info
+        | No hay usuarios registrados
+
+block scripts
+  script.
+    // Seguir desde lista de usuarios
+    document.querySelectorAll('.follow-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const userId = btn.dataset.userId;
+        try {
+          const response = await fetch(`/users/${userId}/follow`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          if (data.success) {
+            btn.innerHTML = '<i class="fas fa-user-check me-1"></i> Siguiendo';
+            btn.classList.remove('btn-outline-primary');
+            btn.classList.add('btn-success');
+            btn.disabled = true;
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          alert('Error al seguir');
+        }
+      });
+    });

@@ -1,0 +1,9 @@
+  .star-rating .star {
+    cursor: pointer;
+    transition: color 0.2s;
+    color: #ddd;
+  }
+  .star-rating .star:hover,
+  .star-rating .star.active {
+    color: #ffc107;
+  }

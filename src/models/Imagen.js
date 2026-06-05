@@ -36,7 +36,8 @@ const Imagen = sequelize.define('Imagen', {
         defaultValue: DataTypes.NOW
     }
 }, {
-    tableName: 'imagenes'
+    tableName: 'imagenes',
+    timestamps: false
 });
 
 module.exports = Imagen;

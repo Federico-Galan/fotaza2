@@ -20,12 +20,10 @@ function initStarRating(imagenId) {
           stars.forEach(star => {
             const value = parseInt(star.dataset.value);
             if (value <= data.userRating) {
-              star.classList.remove('far');
-              star.classList.add('fas');
+              star.textContent = '★';
               star.classList.add('active');
             } else {
-              star.classList.remove('fas');
-              star.classList.add('far');
+              star.textContent = '☆';
               star.classList.remove('active');
             }
           });
@@ -39,11 +37,9 @@ function initStarRating(imagenId) {
       const value = parseInt(star.dataset.value);
       stars.forEach((s, i) => {
         if (i < value) {
-          s.classList.remove('far');
-          s.classList.add('fas');
+          s.textContent = '★';
         } else {
-          s.classList.remove('fas');
-          s.classList.add('far');
+          s.textContent = '☆';
         }
       });
     });
@@ -56,17 +52,14 @@ function initStarRating(imagenId) {
             stars.forEach(s => {
               const val = parseInt(s.dataset.value);
               if (val <= data.userRating) {
-                s.classList.remove('far');
-                s.classList.add('fas');
+                s.textContent = '★';
               } else {
-                s.classList.remove('fas');
-                s.classList.add('far');
+                s.textContent = '☆';
               }
             });
           } else {
             stars.forEach(s => {
-              s.classList.remove('fas');
-              s.classList.add('far');
+              s.textContent = '☆';
             });
           }
         });
@@ -88,12 +81,10 @@ function initStarRating(imagenId) {
           stars.forEach(s => {
             const val = parseInt(s.dataset.value);
             if (val <= value) {
-              s.classList.remove('far');
-              s.classList.add('fas');
+              s.textContent = '★';
               s.classList.add('active');
             } else {
-              s.classList.remove('fas');
-              s.classList.add('far');
+              s.textContent = '☆';
               s.classList.remove('active');
             }
           });
@@ -107,7 +98,7 @@ function initStarRating(imagenId) {
           
           if (messageSpan) {
             messageSpan.style.display = 'block';
-            messageSpan.innerHTML = `<i class="fas fa-check-circle text-success"></i> ¡Gracias por tu valoración! (${value}/5)`;
+            messageSpan.innerHTML = `<span style="color: #28a745;">✔ ¡Gracias por tu valoración! (${value}/5)</span>`;
             setTimeout(() => {
               messageSpan.style.display = 'none';
             }, 3000);

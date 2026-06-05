@@ -1,0 +1,54 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    .row.justify-content-center
+      .col-md-6
+        .card
+          .card-header.bg-primary.text-white
+            h3.mb-0 Editar Perfil
+          
+          .card-body
+            if error
+              .alert.alert-danger= error
+            if success
+              .alert.alert-success= success
+            
+            form(method="POST" action="/profile/edit" enctype="multipart/form-data")
+              .mb-3.text-center
+                if usuario.avatar
+                  img.rounded-circle.mb-2(src=usuario.avatar alt=usuario.nombre style="width: 100px; height: 100px; object-fit: cover")
+                else
+                  .rounded-circle.bg-secondary.d-flex.align-items-center.justify-content-center.mx-auto.mb-2(style="width: 100px; height: 100px")
+                    span.text-white.h2 #{usuario.nombre.charAt(0).toUpperCase()}
+                
+                label.form-label
+                  i.fas.fa-camera.me-1
+                  | Cambiar avatar
+                input.form-control(type="file" name="avatar" accept="image/jpeg,image/png,image/jpg,image/gif")
+                small.text-muted Formatos: JPG, PNG, GIF. Máximo 2MB.
+              
+              .mb-3
+                label.form-label Nombre completo
+                input.form-control(type="text" name="nombre" value=usuario.nombre required)
+              
+              .mb-3
+                label.form-label Email
+                input.form-control(type="email" value=usuario.email disabled)
+                small.text-muted El email no se puede modificar
+              
+              .mb-3
+                label.form-label Biografía
+                textarea.form-control(name="bio" rows="4" placeholder="Cuéntanos sobre ti...")= usuario.bio || ''
+                small.text-muted Mínimo 10 caracteres, máximo 500
+              
+              hr
+              
+              .d-flex.justify-content-between
+                a.btn.btn-secondary(href=`/users/${usuario.id}`) Cancelar
+                button.btn.btn-primary(type="submit") Guardar Cambios
+
+  style.
+    textarea[name="bio"] {
+      resize: vertical;
+    }

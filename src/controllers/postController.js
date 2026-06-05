@@ -10,7 +10,8 @@ const showCreateForm = (req, res) => {
         title: 'Crear Publicación',
         user: req.session.userId ? {
             id: req.session.userId,
-            nombre: req.session.userNombre
+            nombre: req.session.userNombre,
+            rol: req.session.userRole
         } : null,
         error: req.query.error,
         success: req.query.success
@@ -200,7 +201,21 @@ const createPost = async (req, res) => {
 // Ver publicación
 const viewPost = async (req, res) => {
     try {
-        const post = await Publicacion.findByPk(req.params.id, {
+        const id = req.params.id;
+        
+        // Validar que el ID sea un número válido
+        const postId = parseInt(id);
+        if (isNaN(postId) || postId <= 0 || String(postId) !== id) {
+            return res.status(404).render('404', { 
+                title: 'No encontrado',
+                user: req.session.userId ? {
+                    id: req.session.userId,
+                    nombre: req.session.userNombre
+                } : null
+            });
+        }
+        
+        const post = await Publicacion.findByPk(postId, {
             include: [
                 { 
                     model: Imagen,
@@ -273,7 +288,8 @@ const myPosts = async (req, res) => {
             posts: postsData,
             user: {
                 id: req.session.userId,
-                nombre: req.session.userNombre
+                nombre: req.session.userNombre,
+                rol: req.session.userRole
             }
         });
     } catch (error) {
@@ -284,6 +300,18 @@ const myPosts = async (req, res) => {
 // Mostrar formulario de edición
 const showEditForm = async (req, res) => {
     try {
+        const id = req.params.id;
+        const postId = parseInt(id);
+        
+        if (isNaN(postId) || postId <= 0) {
+            return res.status(404).render('404', { 
+                title: 'No encontrado',
+                user: req.session.userId ? {
+                    id: req.session.userId,
+                    nombre: req.session.userNombre
+                } : null
+            });
+        }
         const post = await Publicacion.findByPk(req.params.id, {
             include: [
                 { 
@@ -322,7 +350,8 @@ const showEditForm = async (req, res) => {
             etiquetasString: etiquetasString,
             user: {
                 id: req.session.userId,
-                nombre: req.session.userNombre
+                nombre: req.session.userNombre,
+                rol: req.session.userRoles
             },
             error: req.query.error,
             success: req.query.success
@@ -336,8 +365,19 @@ const showEditForm = async (req, res) => {
 // Actualizar publicación
 const updatePost = async (req, res) => {
     try {
+        const id = req.params.id;
+        const postId = parseInt(id);
+        
+        if (isNaN(postId) || postId <= 0) {
+            return res.status(404).render('404', { 
+                title: 'No encontrado',
+                user: req.session.userId ? {
+                    id: req.session.userId,
+                    nombre: req.session.userNombre
+                } : null
+            });
+        }
         const { titulo, descripcion, etiquetas, comentarios_abiertos } = req.body;
-        const postId = req.params.id;
         
         // Buscar publicación
         const post = await Publicacion.findByPk(postId);
@@ -351,21 +391,6 @@ const updatePost = async (req, res) => {
             return res.status(403).send('No tienes permiso para editar esta publicación');
         }
         
-        // TODO: Verificar denuncias 
-        // Por ahora, permitir edición siempre
-        /*
-        const denuncias = await Denuncia.count({
-            where: { 
-                '$Imagen.publicacion_id$': postId,
-                estado: 'pendiente'
-            },
-            include: [{ model: Imagen, where: { publicacion_id: postId } }]
-        });
-        
-        if (denuncias > 0) {
-            return res.redirect(`/posts/${postId}/edit?error=No se puede editar porque la publicación tiene denuncias pendientes`);
-        }
-        */
         
         // Actualizar datos básicos
         await post.update({
@@ -401,7 +426,19 @@ const updatePost = async (req, res) => {
 // Eliminar publicación
 const deletePost = async (req, res) => {
     try {
-        const postId = req.params.id;
+        const id = req.params.id;
+        const postId = parseInt(id);
+        
+        if (isNaN(postId) || postId <= 0) {
+            return res.status(404).render('404', { 
+                title: 'No encontrado',
+                user: req.session.userId ? {
+                    id: req.session.userId,
+                    nombre: req.session.userNombre
+                } : null
+            });
+        }
+ 
         
         // Buscar publicación con sus imágenes
         const post = await Publicacion.findByPk(postId, {

@@ -1,0 +1,133 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    if success
+      .alert.alert-success.alert-dismissible.fade-show
+        button.btn-close(type="button" data-bs-dismiss="alert")
+        | #{success}
+    
+    .row
+      .col-md-4
+        .card.mb-4
+          .card-body.text-center
+            if profileUser.avatar
+              img.rounded-circle.mb-3(src=profileUser.avatar alt=profileUser.nombre style="width: 150px; height: 150px; object-fit: cover")
+            else
+              .rounded-circle.bg-secondary.d-flex.align-items-center.justify-content-center.mx-auto.mb-3(style="width: 150px; height: 150px")
+                span.text-white.display-1 #{profileUser.nombre.charAt(0).toUpperCase()}
+            
+            h3 #{profileUser.nombre}
+            p.text-muted
+              if profileUser.rol === 'admin'
+                span.badge.bg-danger Administrador
+              else if profileUser.rol === 'validador'
+                span.badge.bg-warning Validador
+              else
+                span.badge.bg-secondary Usuario
+            
+            if profileUser.bio
+              p.mt-3 #{profileUser.bio}
+            else
+              p.text-muted.mt-3 Sin biografía
+            
+            hr
+            
+            .row.text-center
+              .col-4
+                h5 #{estadisticas.publicaciones}
+                small.text-muted Publicaciones
+              .col-4
+                h5 #{estadisticas.seguidores}
+                small.text-muted Seguidores
+              .col-4
+                h5 #{estadisticas.seguidos}
+                small.text-muted Siguiendo
+            
+            if !isOwnProfile && user
+              hr
+              if isFollowing
+                button.btn.btn-outline-danger.w-100#unfollowBtn(data-user-id=profileUser.id)
+                  i.fas.fa-user-minus.me-2
+                  | Dejar de seguir
+              else
+                button.btn.btn-primary.w-100#followBtn(data-user-id=profileUser.id)
+                  i.fas.fa-user-plus.me-2
+                  | Seguir
+            
+            if isOwnProfile
+              hr
+              a.btn.btn-outline-secondary.w-100(href="/profile/edit")
+                i.fas.fa-edit.me-2
+                | Editar perfil
+      
+      .col-md-8
+        .card
+          .card-header
+            h4.mb-0 Últimas Publicaciones
+          .card-body
+            if publicaciones && publicaciones.length > 0
+              .row
+                each pub in publicaciones
+                  .col-md-6.col-lg-4.mb-3
+                    .card.h-100
+                      if pub.Imagens && pub.Imagens[0]
+                        a(href=`/posts/${pub.id}`)
+                          img.card-img-top(src=pub.Imagens[0].url alt=pub.titulo style="height: 150px; object-fit: cover")
+                      else
+                        .card-img-top.bg-secondary.d-flex.align-items-center.justify-content-center(style="height: 150px")
+                          span.text-white Sin imagen
+                      .card-body
+                        h6.card-title
+                          a.text-decoration-none.text-dark(href=`/posts/${pub.id}`)= pub.titulo
+                        small.text-muted #{new Date(pub.created_at).toLocaleDateString()}
+            else
+              .text-center.text-muted.py-5
+                i.fas.fa-images.fa-3x.mb-3
+                p No hay publicaciones aún
+
+block scripts
+  script.
+    // Seguir usuario
+    const followBtn = document.getElementById('followBtn');
+    if (followBtn) {
+      followBtn.addEventListener('click', async () => {
+        const userId = followBtn.dataset.userId;
+        try {
+          const response = await fetch(`/users/${userId}/follow`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          alert('Error al seguir al usuario');
+        }
+      });
+    }
+    
+    // Dejar de seguir
+    const unfollowBtn = document.getElementById('unfollowBtn');
+    if (unfollowBtn) {
+      unfollowBtn.addEventListener('click', async () => {
+        const userId = unfollowBtn.dataset.userId;
+        try {
+          const response = await fetch(`/users/${userId}/unfollow`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          alert('Error al dejar de seguir');
+        }
+      });
+    }
