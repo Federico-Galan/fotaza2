@@ -34,33 +34,38 @@ html
               if user && (user.rol === 'validador' || user.rol === 'admin')
                 li.nav-item
                   a.nav-link(href='/admin/reports') 🛡️ Panel de Validación
-              
-              li.nav-item
-                a.nav-link(href='/notifications') Notificaciones
           
           ul.navbar-nav
-            if user && user.id
-              li.nav-item.dropdown
-                a.nav-link.dropdown-toggle(href='#' data-bs-toggle='dropdown' role='button')
-                  | 👤 Hola, #{user.nombre}
-                ul.dropdown-menu
-                  li
-                    a.dropdown-item(href=`/users/${user.id}`) Mi Perfil
-                  li
-                    a.dropdown-item(href='/following') 📰 Siguiendo
-                  li
-                    a.dropdown-item(href='/my-posts') Mis Publicaciones
-                  li
-                     a.dropdown-item(href='/profile/edit') Editar Perfil
-                  li
-                    hr.dropdown-divider
-                  li
-                    a.dropdown-item(href='/logout') Cerrar Sesión
-            else
-              li.nav-item
-                a.nav-link(href='/login') Iniciar Sesión
-              li.nav-item
-                a.nav-link(href='/register') Registrarse
+              if user && user.id
+                  li.nav-item.dropdown
+                    a.nav-link.dropdown-toggle(href='#' data-bs-toggle='dropdown' role='button')
+                      | 🔔
+                      span#notificationsBadge.badge.bg-danger.rounded-pill(style="display: none; font-size: 0.7rem;") 0
+                      |  👤 #{user.nombre}
+                    ul.dropdown-menu
+                      li
+                        a.dropdown-item(href=`/users/${user.id}`)
+                          | 👤 Mi Perfil
+                      li
+                        a.dropdown-item(href='/following')
+                          | 👥 Siguiendo
+                      li
+                        a.dropdown-item(href='/my-posts')
+                          | 📷 Mis Publicaciones
+                      li
+                        a.dropdown-item(href='/notifications')
+                          | 🔔 Notificaciones
+                          span#notifCountBadge.badge.bg-danger.ms-2(style="display: none;") 0
+                      li
+                        hr.dropdown-divider
+                      li
+                        a.dropdown-item(href='/logout')
+                          | 🚪 Cerrar Sesión
+              else
+                li.nav-item
+                  a.nav-link(href='/login') Iniciar Sesión
+                li.nav-item
+                  a.nav-link(href='/register') Registrarse
 
     main.container.mt-4
       block content
@@ -73,3 +78,30 @@ html
     script(src='/js/script.js')
     
     block scripts
+
+    script.
+      // Cargar contador de notificaciones no leídas
+      async function cargarNotificaciones() {
+        try {
+          const response = await fetch('/api/notifications/unread-count');
+          const data = await response.json();
+          
+          const badge = document.getElementById('notifCountBadge');
+          if (badge) {
+            if (data.count > 0) {
+              badge.textContent = data.count > 99 ? '99+' : data.count;
+              badge.style.display = 'inline-block';
+            } else {
+              badge.style.display = 'none';
+            }
+          }
+        } catch (error) {
+          console.error('Error al cargar contador:', error);
+        }
+      }
+      
+      // Cargar cada 30 segundos
+      if (document.getElementById('notifCountBadge')) {
+        cargarNotificaciones();
+        setInterval(cargarNotificaciones, 30000);
+      }

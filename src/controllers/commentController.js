@@ -77,6 +77,15 @@ const createComment = async (req, res) => {
             activo: true,
             denunciado: false
         });
+
+        if (imagen.Publicacion.usuario_id !== usuarioId) {
+             await Notificacion.create({
+                usuario_id: imagen.Publicacion.usuario_id,
+                tipo: 'comentario',
+                usuario_origen_id: usuarioId,
+                referencia_id: comentario.id
+                });
+        }
         
         const comentarioConUsuario = await Comentario.findByPk(comentario.id, {
             include: [

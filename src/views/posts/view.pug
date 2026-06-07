@@ -61,7 +61,7 @@ block content
                     .d-flex.align-items-center.justify-content-center
                       .star-rating(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
                         each star in [1, 2, 3, 4, 5]
-                          i.star.far.fa-star(data-value=star style="font-size: 1.5rem; cursor: pointer; margin-right: 5px;")
+                          span.star(data-value=star style="font-size: 1.5rem; cursor: pointer; margin-right: 5px;") ☆
                       
                       .rating-info.ms-3
                         span.average-rating.text-warning.fw-bold 0
@@ -70,7 +70,13 @@ block content
                         span.text-muted  valoraciones)
                     
                     .user-rating-message.mt-2.text-center(style="display: none;")
-                      small.text-success
+                      small.text-success                    
+                    if !user
+                      .text-center.mt-2
+                        small.text-muted
+                          | 🔐 
+                          a(href="/login") Inicia sesión
+                          |  para valorar esta imagen
                   
                   // Comentarios
                   .comments-container.mt-4(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')

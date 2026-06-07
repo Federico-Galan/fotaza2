@@ -8,66 +8,83 @@ function initStarRating(imagenId) {
   const totalSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .total-votes`);
   const messageSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .user-rating-message`);
   
+  // Verificar si el usuario está logueado
+  const isLoggedIn = typeof userId !== 'undefined' && userId !== null && userId !== 'null';
+  
+  // Si NO está logueado, mostrar mensaje y deshabilitar estrellas
+  if (!isLoggedIn) {
+    stars.forEach(star => {
+      star.style.cursor = 'not-allowed';
+      star.style.opacity = '0.5';
+      star.title = 'Inicia sesión para valorar';
+    });
+    
+    if (messageSpan) {
+      messageSpan.style.display = 'block';
+      messageSpan.innerHTML = '<span style="color: #ffc107;">⭐ Inicia sesión para poder valorar esta imagen</span>';
+    }
+    return;
+  }
+  
+  // Función para actualizar estrellas
+  function updateStarsDisplay(rating) {
+    stars.forEach((star, idx) => {
+      if (idx < rating) {
+        star.textContent = '★';
+        star.classList.add('active');
+      } else {
+        star.textContent = '☆';
+        star.classList.remove('active');
+      }
+    });
+  }
+  
   // Cargar valoración actual
   fetch(`/api/ratings/${imagenId}`)
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error('Error en la respuesta');
+      return res.json();
+    })
     .then(data => {
       if (data.success) {
         if (avgSpan) avgSpan.textContent = data.promedio || '0';
         if (totalSpan) totalSpan.textContent = data.total || '0';
         
         if (data.userRating) {
-          stars.forEach(star => {
-            const value = parseInt(star.dataset.value);
-            if (value <= data.userRating) {
-              star.textContent = '★';
-              star.classList.add('active');
-            } else {
-              star.textContent = '☆';
-              star.classList.remove('active');
-            }
-          });
+          updateStarsDisplay(data.userRating);
         }
       }
+    })
+    .catch(err => {
+      console.error('Error al cargar rating:', err);
+      if (avgSpan) avgSpan.textContent = '0';
+      if (totalSpan) totalSpan.textContent = '0';
     });
   
   // Eventos de las estrellas
-  stars.forEach(star => {
+  stars.forEach((star, index) => {
+    const value = index + 1;
+    
     star.addEventListener('mouseenter', () => {
-      const value = parseInt(star.dataset.value);
-      stars.forEach((s, i) => {
-        if (i < value) {
-          s.textContent = '★';
-        } else {
-          s.textContent = '☆';
-        }
+      stars.forEach((s, idx) => {
+        s.textContent = idx < value ? '★' : '☆';
       });
     });
     
     star.addEventListener('mouseleave', () => {
       fetch(`/api/ratings/${imagenId}`)
-        .then(res => res.json())
+        .then(res => res.ok ? res.json() : null)
         .then(data => {
-          if (data.success && data.userRating) {
-            stars.forEach(s => {
-              const val = parseInt(s.dataset.value);
-              if (val <= data.userRating) {
-                s.textContent = '★';
-              } else {
-                s.textContent = '☆';
-              }
-            });
+          if (data && data.success && data.userRating) {
+            updateStarsDisplay(data.userRating);
           } else {
-            stars.forEach(s => {
-              s.textContent = '☆';
-            });
+            stars.forEach(s => s.textContent = '☆');
           }
-        });
+        })
+        .catch(() => stars.forEach(s => s.textContent = '☆'));
     });
     
     star.addEventListener('click', async () => {
-      const value = parseInt(star.dataset.value);
-      
       try {
         const response = await fetch(`/api/ratings/${imagenId}`, {
           method: 'POST',
@@ -75,19 +92,20 @@ function initStarRating(imagenId) {
           body: JSON.stringify({ puntuacion: value })
         });
         
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) {
+            alert('🔐 Debes iniciar sesión para valorar imágenes');
+            window.location.href = '/login';
+            return;
+          }
+          const errorText = await response.text();
+          throw new Error(errorText || 'Error en la solicitud');
+        }
+        
         const data = await response.json();
         
         if (data.success) {
-          stars.forEach(s => {
-            const val = parseInt(s.dataset.value);
-            if (val <= value) {
-              s.textContent = '★';
-              s.classList.add('active');
-            } else {
-              s.textContent = '☆';
-              s.classList.remove('active');
-            }
-          });
+          updateStarsDisplay(value);
           
           const ratingResponse = await fetch(`/api/ratings/${imagenId}`);
           const ratingData = await ratingResponse.json();
@@ -105,10 +123,20 @@ function initStarRating(imagenId) {
           }
         } else {
           alert(data.error || 'Error al valorar');
+          // Si el error es por no autenticado, redirigir
+          if (data.error && data.error.includes('sesión')) {
+            window.location.href = '/login';
+          }
         }
       } catch (error) {
         console.error('Error:', error);
-        alert('Error al valorar la imagen');
+        // Si el error contiene "redirect" o es de autenticación
+        if (error.message.includes('redirect') || error.message.includes('login')) {
+          alert('🔐 Debes iniciar sesión para valorar imágenes');
+          window.location.href = '/login';
+        } else {
+          alert('Error al valorar la imagen. Intenta nuevamente.');
+        }
       }
     });
   });

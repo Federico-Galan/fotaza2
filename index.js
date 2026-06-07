@@ -25,6 +25,7 @@ const postsRoutes = require("./src/routes/posts");
 const commentsRoutes = require("./src/routes/comments");
 const ratingsRoutes = require("./src/routes/ratings");
 const reportsRoutes = require("./src/routes/reports");
+const notificationsRoutes = require('./src/routes/notifications');
 
 
 app.use(reportsRoutes);
@@ -35,6 +36,7 @@ app.use(userRoutes);
 app.use(galleryRoutes);
 app.use(authRoutes);
 app.use(postsRoutes);
+app.use(notificationsRoutes);
 
 app.use((req, res) => {
     res.status(404).render("404", { 

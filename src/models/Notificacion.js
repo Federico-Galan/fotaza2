@@ -16,7 +16,7 @@ const Notificacion = sequelize.define('Notificacion', {
         }
     },
     tipo: {
-        type: DataTypes.ENUM('comentario', 'valoracion', 'me_interesa', 'nuevo_seguidor'),
+        type: DataTypes.ENUM('comentario', 'valoracion', 'me_interesa', 'nuevo_seguidor', 'denuncia_comentario', 'denuncia_imagen'),
         allowNull: false
     },
     usuario_origen_id: {
@@ -29,7 +29,7 @@ const Notificacion = sequelize.define('Notificacion', {
     },
     referencia_id: {
         type: DataTypes.INTEGER,
-        comment: 'ID del comentario, valoración o publicación según el tipo'
+        comment: 'ID del comentario, valoración, publicación o imagen según el tipo'
     },
     leida: {
         type: DataTypes.BOOLEAN,
@@ -38,9 +38,16 @@ const Notificacion = sequelize.define('Notificacion', {
     created_at: {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW
+    },
+    updated_at: {
+        type: DataTypes.DATE,
+        defaultValue: DataTypes.NOW
     }
 }, {
-    tableName: 'notificaciones'
+    tableName: 'notificaciones',
+    timestamps: true,
+    createdAt: 'created_at',
+    updatedAt: 'updated_at'
 });
 
 module.exports = Notificacion;

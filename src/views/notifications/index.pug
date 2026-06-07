@@ -1,0 +1,123 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    .d-flex.justify-content-between.align-items-center.mb-4
+      h1.mb-0
+        | 🔔 Mis Notificaciones
+        if noLeidasCount > 0
+          span.badge.bg-danger.ms-2 #{noLeidasCount} nuevas
+      
+      if notificaciones && notificaciones.length > 0
+        button.btn.btn-outline-secondary#markAllReadBtn
+          | ✅ Marcar todas como leídas
+    
+    if notificaciones && notificaciones.length > 0
+      .list-group.shadow-sm
+        each notif in notificaciones
+          .list-group-item.list-group-item-action(
+            class=!notif.leida ? 'bg-light' : ''
+            data-notif-id=notif.id
+          )
+            .row.align-items-center
+              .col-auto
+                - let emoji = '🔔'
+                if notif.tipo === 'comentario'
+                  - emoji = '💬'
+                else if notif.tipo === 'valoracion'
+                  - emoji = '⭐'
+                else if notif.tipo === 'me_interesa'
+                  - emoji = '❤️'
+                else if notif.tipo === 'nuevo_seguidor'
+                  - emoji = '👥'
+                else if notif.tipo === 'denuncia_comentario'
+                  - emoji = '🚩'
+                span(style="font-size: 1.5rem;") #{emoji}
+              
+              .col
+                .d-flex.justify-content-between.align-items-start
+                  div
+                    strong
+                      if notif.usuario_origen
+                        a.text-decoration-none(href=`/users/${notif.usuario_origen.id}`)= notif.usuario_origen.nombre
+                      else
+                        span Usuario
+                    
+                    span.ms-1
+                      if notif.tipo === 'comentario'
+                        | comentó en una de tus publicaciones
+                      else if notif.tipo === 'valoracion'
+                        | valoró una de tus imágenes
+                      else if notif.tipo === 'me_interesa'
+                        | está interesado en una de tus imágenes
+                      else if notif.tipo === 'nuevo_seguidor'
+                        | comenzó a seguirte
+                      else if notif.tipo === 'denuncia_comentario'
+                        | se denunció un comentario en tu publicación
+                      else
+                        | interactuó con tu contenido
+                    
+                    .small.text-muted.mt-1
+                      | 🕐 #{new Date(notif.created_at).toLocaleString()}
+                  
+                  if !notif.leida
+                    button.btn.btn-sm.btn-outline-primary.mark-read-btn(data-id=notif.id)
+                      | ✓ Marcar como leída
+          
+          if notif.tipo === 'comentario' && notif.referencia_id
+            .small.text-muted.mt-1.ms-4.ps-4
+              | 💬 Ver comentario
+    else
+      .alert.alert-info.text-center.py-5
+        h4 🔕 No tienes notificaciones
+        p Cuando alguien interactúe con tu contenido, aparecerá aquí.
+
+block scripts
+  script.
+    // Marcar una notificación como leída
+    document.querySelectorAll('.mark-read-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const notifId = btn.dataset.id;
+        
+        try {
+          const response = await fetch(`/notifications/${notifId}/read`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          alert('Error al marcar como leída');
+        }
+      });
+    });
+    
+    // Marcar todas como leídas
+    const markAllBtn = document.getElementById('markAllReadBtn');
+    if (markAllBtn) {
+      markAllBtn.addEventListener('click', async () => {
+        try {
+          const response = await fetch('/notifications/read-all', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          alert('Error al marcar todas');
+        }
+      });
+    }

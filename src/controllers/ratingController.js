@@ -1,4 +1,5 @@
 const { Valoracion, Imagen, Publicacion } = require('../models');
+const { Notificacion } = require('../models');
 const { sequelize } = require('../models');
 
 // Obtener valoración de una imagen (promedio y si el usuario actual ya votó)
@@ -7,7 +8,6 @@ const getRating = async (req, res) => {
         const imagenId = req.params.imagenId;
         const usuarioId = req.session?.userId;
         
-        // Obtener promedio y cantidad
         const result = await Valoracion.findAll({
             where: { imagen_id: imagenId },
             attributes: [
@@ -16,10 +16,10 @@ const getRating = async (req, res) => {
             ]
         });
         
-        let promedio = result[0].dataValues.promedio;
-        let total = parseInt(result[0].dataValues.total);
+        const row = result.length > 0 ? result[0].dataValues : { promedio: null, total: '0' };
+        let promedio = row.promedio;
+        let total = parseInt(row.total);
         
-        // Verificar si el usuario ya votó
         let userRating = null;
         if (usuarioId) {
             const userVote = await Valoracion.findOne({
@@ -81,35 +81,37 @@ const rateImage = async (req, res) => {
             });
         }
         
-        // Verificar si ya votó
-        const existingVote = await Valoracion.findOne({
+        const [valoracion, created] = await Valoracion.findOrCreate({
             where: {
                 imagen_id: imagenId,
                 usuario_id: usuarioId
+            },
+            defaults: {
+                puntuacion: puntuacionNum
             }
         });
-        
-        if (existingVote) {
-            // Actualizar voto existente
-            await existingVote.update({ puntuacion: puntuacionNum });
-            res.json({
-                success: true,
-                message: 'Valoración actualizada',
-                updated: true
-            });
+
+        // Si ya existía, actualizar la puntuación
+        if (!created) {
+            await valoracion.update({ puntuacion: puntuacionNum });
         } else {
-            // Crear nuevo voto
-            await Valoracion.create({
-                imagen_id: imagenId,
-                usuario_id: usuarioId,
-                puntuacion: puntuacionNum
-            });
-            res.json({
-                success: true,
-                message: 'Valoración agregada',
-                updated: false
-            });
+            // Si es nueva, crear notificación
+            if (imagen.Publicacion.usuario_id !== usuarioId) {
+                await Notificacion.create({
+                    usuario_id: imagen.Publicacion.usuario_id,
+                    tipo: 'valoracion',
+                    usuario_origen_id: usuarioId,
+                    referencia_id: imagen.id,
+                    leida: false
+                });
+            }
         }
+
+        res.json({
+            success: true,
+            message: created ? 'Valoración agregada' : 'Valoración actualizada',
+            updated: !created
+        });
     } catch (error) {
         console.error('Error al valorar imagen:', error);
         

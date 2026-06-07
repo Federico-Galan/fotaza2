@@ -1,4 +1,5 @@
 const { Usuario, Publicacion, Imagen, Seguidor } = require('../models');
+const { Notificacion } = require('../models');
 const { Op } = require('sequelize');
 
 // Listar todos los usuarios
@@ -225,6 +226,14 @@ const followUser = async (req, res) => {
             seguidor_id: usuarioActualId,
             seguido_id: usuarioIdASeguir,
             created_at: new Date()
+        });
+
+        await Notificacion.create({
+        usuario_id: usuarioIdASeguir,
+        tipo: 'nuevo_seguidor',
+        usuario_origen_id: usuarioActualId,
+        referencia_id: usuarioIdASeguir,
+        leida: false
         });
         
         res.json({
