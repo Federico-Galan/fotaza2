@@ -30,6 +30,8 @@ html
                 a.nav-link(href='/posts/create') Nueva Publicación  
               li.nav-item
                 a.nav-link(href='/my-posts') Mis Publicaciones
+              li.nav-item
+                a.nav-link(href='/my-interests') 💚 Intereses
               
               if user && (user.rol === 'validador' || user.rol === 'admin')
                 li.nav-item
@@ -49,6 +51,10 @@ html
                       li
                         a.dropdown-item(href='/following')
                           | 👥 Siguiendo
+                      li
+                        a.dropdown-item(href='/my-interests') 💚 Solicitudes recibidas
+                      li
+                        a.dropdown-item(href='/my-sent-interests') 📤 Solicitudes enviadas
                       li
                         a.dropdown-item(href='/my-posts')
                           | 📷 Mis Publicaciones

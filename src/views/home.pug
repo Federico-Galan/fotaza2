@@ -1,64 +1,131 @@
 extends layout.pug
 
 block metadata
-  title Fotaza2 - Página de inicio
+  title Fotaza2 - Comunidad de Fotografía
 
 block content
-  .container-fluid
-    .row
-      .col-12
-        h1.text-center.my-4 Gestor de contenidos Fotaza2
-        p.text-center.mb-5 Bienvenido a tu aplicación de gestión de contenidos. Aquí podrás subir tus imágenes y descripciones para llevar un mejor control de tu portfolio.
-
-    .row
-      .col-12
-        #carouselExampleIndicators.carousel.slide(data-bs-ride='carousel')
-          style max-height: 500px; overflow: hidden;
-          .carousel-indicators
-            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='0', class='active', aria-current='true', aria-label='Slide 1')
-            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='1', aria-label='Slide 2')
-            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='2', aria-label='Slide 3')
-            button(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide-to='3', aria-label='Slide 4')
-          .carousel-inner
-            .carousel-item.active
-              img.d-block.w-100(src='/uploads/1/uploads1.jpg', alt='Fotografía 1', style='height: 500px; object-fit: cover;')
-              .carousel-caption.d-none.d-md-block
-                h5 Primera imagen
-                p Esta es una muestra de galería publica.
-            .carousel-item
-              img.d-block.w-100(src='/uploads/15/uploads1.jpg', alt='Fotografía 2', style='height: 500px; object-fit: cover;')
-              .carousel-caption.d-none.d-md-block
-                h5 Segunda imagen
-                p Más contenido de tu portfolio.
-            .carousel-item
-              img.d-block.w-100(src='/uploads/22/uploads1.jpeg', alt='Fotografía 3', style='height: 500px; object-fit: cover;')
-              .carousel-caption.d-none.d-md-block
-                h5 Tercera imagen
-                p Gestiona tus fotos fácilmente.
-            .carousel-item
-              img.d-block.w-100(src='/uploads/3/uploads1.jpg', alt='Fotografía 4', style='height: 500px; object-fit: cover;')
-              .carousel-caption.d-none.d-md-block
-                h5 Cuarta imagen
-                p Sube y organiza tu contenido.
-          button.carousel-control-prev(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide='prev')
-            span.carousel-control-prev-icon(aria-hidden='true')
-            span.visually-hidden Previous
-          button.carousel-control-next(type='button', data-bs-target='#carouselExampleIndicators', data-bs-slide='next')
-            span.carousel-control-next-icon(aria-hidden='true')
-            span.visually-hidden Next
-
-    .row.mt-5
-      .col-md-6
-        .card
-          .card-body
-            h5.card-title Galería
-            p.card-text Dirígete a la sección de "Galería" para subir tus imágenes y agregar descripciones.
-            a.btn.btn-primary(href='/gallery') Ir a Galería
-      .col-md-6
-        .card
-          .card-body
-            h5.card-title Usuarios
-            p.card-text Puedes vender tus fotos a través de la sección "Usuarios" donde podrás iniciar sesión y gestionar tus ventas.
-            a.btn.btn-success(href='/users') Ir a Usuarios
-
+  // Hero section
+  .hero-section.bg-dark.text-white.py-5.mb-4(style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);")
+    .container.text-center
+      h1.display-4.mb-3 📸 Fotaza2
+      p.lead Comunidad de fotografía para compartir, descubrir y conectar
+      if !user
+        .mt-4
+          a.btn.btn-primary.btn-lg.me-2(href="/register") 🚀 Unirse gratis
+          a.btn.btn-outline-light.btn-lg(href="/gallery") 🖼️ Explorar galería
+      else
+        .mt-4
+          a.btn.btn-primary.btn-lg.me-2(href="/posts/create") ✨ Nueva publicación
+          a.btn.btn-outline-light.btn-lg(href="/gallery") 🖼️ Ver galería
   
+  // Estadísticas rápidas
+  if estadisticas
+    .container.mb-5
+      .row.text-center
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-primary #{estadisticas.imagenes || 0}
+              p.text-muted 📷 Imágenes
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-success #{estadisticas.publicaciones || 0}
+              p.text-muted 📄 Publicaciones
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-info #{estadisticas.usuarios || 0}
+              p.text-muted 👥 Usuarios
+  else
+    .container.mb-5
+      .row.text-center
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-primary 0
+              p.text-muted 📷 Imágenes
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-success 0
+              p.text-muted 📄 Publicaciones
+        .col-md-4.mb-3
+          .card.border-0.bg-light
+            .card-body
+              h2.display-5.text-info 0
+              p.text-muted 👥 Usuarios
+  
+  // Carrusel de imágenes recientes
+  if carruselImages && carruselImages.length > 0
+    .container.mb-5
+      h2.mb-4.text-center 🎠 Imágenes Recientes
+      #homeCarousel.carousel.slide(data-bs-ride="carousel")
+        .carousel-indicators
+          each img, idx in carruselImages
+            button(type="button" data-bs-target="#homeCarousel" data-bs-slide-to=idx class=idx === 0 ? "active" : "")
+        .carousel-inner.rounded-4.shadow
+          each img, idx in carruselImages
+            .carousel-item(class=idx === 0 ? "active" : "")
+              img.d-block.w-100(src=img.url alt=img.titulo style="height: 400px; object-fit: cover;")
+              .carousel-caption.d-none.d-md-block.bg-dark.bg-opacity-50.rounded.p-3
+                h5.text-white #{img.titulo}
+                p.text-white-75 Por #{img.autor_nombre}
+                a.btn.btn-sm.btn-outline-light(href=`/posts/${img.publicacion_id}`) Ver publicación
+        button.carousel-control-prev(type="button" data-bs-target="#homeCarousel" data-bs-slide="prev")
+          span.carousel-control-prev-icon
+        button.carousel-control-next(type="button" data-bs-target="#homeCarousel" data-bs-slide="next")
+          span.carousel-control-next-icon
+  
+  // Sección de imágenes mejor valoradas
+  if imagenesDestacadas && imagenesDestacadas.length > 0
+    .container.mb-5
+      .d-flex.justify-content-between.align-items-center.mb-4
+        h2.mb-0 ⭐ Mejor Valoradas
+        a.text-decoration-none(href="/gallery") Ver todas →
+      
+      .row.g-4
+        each img in imagenesDestacadas
+          .col-md-6.col-lg-3
+            .card.h-100.shadow-sm.hover-card
+              a(href=`/posts/${img.publicacion_id}`)
+                img.card-img-top(src=img.url alt=img.titulo style="height: 200px; object-fit: cover;")
+              .card-body
+                h6.card-title.text-truncate
+                  a.text-decoration-none.text-dark(href=`/posts/${img.publicacion_id}`)= img.titulo
+                .d-flex.justify-content-between.align-items-center.mt-2
+                  small.text-muted 👤 #{img.autor_nombre}
+                  div
+                    span.badge.bg-warning.text-dark ⭐ #{img.promedio}
+                    span.badge.bg-secondary.ms-1 #{img.total_votos}
+              .card-footer.bg-transparent
+                a.btn.btn-sm.btn-outline-primary.w-100(href=`/posts/${img.publicacion_id}`) Ver publicación
+  
+  else
+    .container.mb-5
+      .alert.alert-info.text-center
+        h4 📸 ¡Sé el primero!
+        p Aún no hay imágenes con suficientes valoraciones. ¡Comparte tus fotos y recibe votos!
+        if user
+          a.btn.btn-primary(href="/posts/create") Crear primera publicación
+        else
+          a.btn.btn-primary(href="/register") Registrarse y comenzar
+  
+  // Llamada a la acción
+  if !user
+    .container.mb-5
+      .card.bg-primary.text-white.text-center.border-0
+        .card-body.py-5
+          h3 🚀 ¿Quieres compartir tus fotos?
+          p.lead.mb-4 Únete a nuestra comunidad
+          a.btn.btn-light.btn-lg(href="/register") Crear cuenta gratis
+
+block scripts
+  style.
+    .hover-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .hover-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }

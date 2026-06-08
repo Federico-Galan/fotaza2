@@ -13,6 +13,7 @@ const Coleccion = require('./Coleccion');
 const ColeccionPublicacion = require('./ColeccionPublicacion');
 const DenunciaComentario = require('./DenunciaComentario');
 const DenunciaImagen = require('./DenunciaImagen');
+const Interesado = require('./Interesado');
 
 // Relaciones
 // Usuario - Publicacion
@@ -84,6 +85,11 @@ DenunciaImagen.belongsTo(Imagen, { foreignKey: 'imagen_id' });
 DenunciaImagen.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 Imagen.hasMany(DenunciaImagen, { foreignKey: 'imagen_id' });
 
+// Relaciones de Interesado
+Imagen.hasMany(Interesado, { foreignKey: 'imagen_id' });
+Interesado.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+Usuario.hasMany(Interesado, { foreignKey: 'usuario_interesado_id' });
+Interesado.belongsTo(Usuario, { foreignKey: 'usuario_interesado_id', as: 'usuario_interesado' });
 
 module.exports = {
     sequelize,
@@ -100,5 +106,6 @@ module.exports = {
     Seguidor,
     Notificacion,
     Coleccion,
-    ColeccionPublicacion
+    ColeccionPublicacion,
+    Interesado
 };

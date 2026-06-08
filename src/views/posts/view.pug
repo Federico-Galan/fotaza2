@@ -1,4 +1,4 @@
-extends ../layout.pug
+extends ../layout
 
 block content
   .container.mt-4
@@ -29,7 +29,7 @@ block content
               
               hr
               
-              // Galería de imágenes con valoraciones
+              // Galería de imágenes
               - const imagenes = post.Imagens || post.Imagenes || []
               if imagenes.length > 0
                 #imageCarousel.carousel.slide(data-bs-ride="carousel")
@@ -56,7 +56,7 @@ block content
                   button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
                     span.carousel-control-next-icon
                   
-                  // Componente de valoración para la imagen actual
+                  // Componente de valoración
                   .rating-container.mt-4.p-3.bg-light.rounded.mx-auto(style="max-width: 400px" data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
                     .d-flex.align-items-center.justify-content-center
                       .star-rating(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
@@ -70,17 +70,14 @@ block content
                         span.text-muted  valoraciones)
                     
                     .user-rating-message.mt-2.text-center(style="display: none;")
-                      small.text-success                    
+                      small.text-success
+                    
                     if !user
                       .text-center.mt-2
                         small.text-muted
                           | 🔐 
                           a(href="/login") Inicia sesión
                           |  para valorar esta imagen
-                  
-                  // Comentarios
-                  .comments-container.mt-4(data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
-                    // Los comentarios se cargarán con JS
               
               hr
               
@@ -98,12 +95,21 @@ block content
               h5.mb-0 Acciones
             .card-body
               if user && user.id === post.usuario_id
-                a.btn.btn-warning.w-100.mb-2(href=`/posts/${post.id}/edit`) ✏️ Editar publicación
-                button.btn.btn-danger.w-100#deletePostBtn 🗑️ Eliminar publicación
+                a.btn.btn-warning.w-100.mb-2(href=`/posts/${post.id}/edit`)
+                  | ✏️ Editar publicación
+                button.btn.btn-danger.w-100#deletePostBtn
+                  | 🗑️ Eliminar publicación
               else if user
-                button.btn.btn-success.w-100.mb-2 💚 Me Interesa
+                - const primeraImagen = imagenes[0]
+                if primeraImagen && primeraImagen.licencia === 'copyright'
+                  button.btn.btn-success.w-100.mb-2.me-interesa-btn(data-imagen-id=primeraImagen.id)
+                    | 💚 Me interesa esta imagen
+                else
+                  button.btn.btn-secondary.w-100.mb-2.disabled
+                    | 🔒 Me interesa (solo con copyright)
               else
-                a.btn.btn-primary.w-100(href='/login') Inicia sesión para interactuar
+                a.btn.btn-primary.w-100(href='/login')
+                  | Inicia sesión para interactuar
     
     // Sección de comentarios
     .card.mt-4
@@ -112,9 +118,9 @@ block content
         if user && post && user.id === post.usuario_id
           button.btn.btn-sm.btn-outline-secondary#toggleCommentsBtn
             if post.comentarios_abiertos
-              | 🔓 Cerrar comentarios
+              | 🔒 Cerrar comentarios
             else
-              | 🔒 Abrir comentarios
+              | 🔓 Abrir comentarios
       
       .card-body
         #commentsList
@@ -132,20 +138,40 @@ block content
                 span#charCount 0
                 | /500 caracteres
             .text-end
-              button.btn.btn-primary(type="submit") Publicar comentario
+              button.btn.btn-primary(type="submit")
+                | Publicar comentario
         else
           .alert.alert-info.mt-3
             | Para comentar, debes 
             a(href="/login") iniciar sesión
 
+  .modal.fade#interestModal(tabindex="-1")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h5.modal-title 💚 Expresar interés
+          button.btn-close(type="button" data-bs-dismiss="modal")
+        .modal-body
+          form#interestForm
+            input(type="hidden" name="imagenId" id="interestImagenId")
+            .mb-3
+              label.form-label Mensaje para el autor (opcional)
+              textarea.form-control(name="mensaje" id="interestMensaje" rows="3" placeholder="Cuéntale por qué te interesa esta imagen...")
+            .alert.alert-info
+              small ℹ️ El autor recibirá una notificación y podrá contactarte para llegar a un acuerdo.
+        .modal-footer
+          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
+          button.btn.btn-success(type="submit" form="interestForm") Enviar interés
+
 block scripts
-  
+  // Variables globales
   script.
-    // Variables globales necesarias para scriptImagen.js
     const imagenes = !{JSON.stringify(post.Imagens || post.Imagenes || [])};
     const imagenId = imagenes.length > 0 ? imagenes[0].id : null;
     const esDueñoPublicacion = #{user && user.id === post.usuario_id ? 'true' : 'false'};
     const userId = #{user && user.id ? user.id : 'null'};
     const postId = #{post && post.id ? post.id : 'null'};
   
+  // Scripts externos
   script(src='/js/scriptImagen.js')
+  script(src='/js/scriptInteres.js')

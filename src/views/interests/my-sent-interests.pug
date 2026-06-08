@@ -1,0 +1,56 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    h1.mb-4 Mis Solicitudes de Interés
+    
+    if intereses && intereses.length > 0
+      .row
+        each interes in intereses
+          .col-md-6.mb-4
+            .card
+              .card-header.bg-info.text-white
+                .d-flex.justify-content-between.align-items-center
+                  div
+                    if interes.Imagen && interes.Imagen.Publicacion && interes.Imagen.Publicacion.Usuario
+                      strong Para: #{interes.Imagen.Publicacion.Usuario.nombre}
+                    else
+                      strong Autor desconocido
+                    small.ms-2 #{new Date(interes.created_at).toLocaleString()}
+              
+              .card-body
+                if interes.mensaje
+                  p
+                    strong Tu mensaje:
+                    br
+                    | #{interes.mensaje}
+                else
+                  p.text-muted Sin mensaje adicional
+                
+                hr
+                
+                .row
+                  .col-md-6
+                    if interes.Imagen && interes.Imagen.url
+                      img.img-fluid.rounded(src=interes.Imagen.url alt="Imagen")
+                  .col-md-6
+                    if interes.Imagen && interes.Imagen.Publicacion
+                      h6 #{interes.Imagen.Publicacion.titulo}
+                    
+                    if interes.version_sin_marca_disponible
+                      .alert.alert-success.mt-3
+                        | ✅ Versión sin marca disponible
+                        br
+                        a.btn.btn-sm.btn-success.mt-2(href=`/interests/${interes.id}/download`)
+                          | ⬇️ Descargar imagen sin marca
+                    else
+                      .alert.alert-warning.mt-3
+                        | ⏳ El autor aún no ha subido la versión sin marca
+                        br
+                        small El autor recibió tu solicitud y podrá subir la imagen sin marca próximamente.
+    
+    else
+      .alert.alert-info.text-center
+        h4 No has enviado solicitudes
+        p Cuando expreses interés en una imagen con copyright, aparecerá aquí.
+        a.btn.btn-primary.mt-3(href="/gallery") Explorar imágenes con copyright

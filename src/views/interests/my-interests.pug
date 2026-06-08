@@ -1,0 +1,101 @@
+extends ../layout
+
+block content
+  .container.mt-4
+    h1.mb-4 Solicitudes de Interés
+    
+    if noLeidosCount > 0
+      .alert.alert-info
+        | Tienes #{noLeidosCount} solicitud(es) nueva(s)
+    
+    if intereses && intereses.length > 0
+      .row
+        each interes in intereses
+          .col-md-6.mb-4
+            .card(class=!interes.leido ? 'border-primary' : '')
+              .card-header(class=!interes.leido ? 'bg-primary text-white' : 'bg-light')
+                .d-flex.justify-content-between.align-items-center
+                  div
+                    strong #{interes.usuario_interesado.nombre}
+                    small.ms-2 #{new Date(interes.created_at).toLocaleString()}
+                  if !interes.leido
+                    button.btn.btn-sm.btn-light.mark-read-btn(data-id=interes.id)
+                      | ✓ Marcar leído
+              
+              .card-body
+                if interes.mensaje
+                  p
+                    strong Mensaje:
+                    br
+                    | #{interes.mensaje}
+                else
+                  p.text-muted Sin mensaje adicional
+                
+                hr
+                
+                .row
+                  .col-md-6
+                    if interes.Imagen && interes.Imagen.url
+                      img.img-fluid.rounded(src=interes.Imagen.url alt="Imagen")
+                  .col-md-6
+                    if interes.Imagen && interes.Imagen.Publicacion
+                      h6 #{interes.Imagen.Publicacion.titulo}
+                    
+                    if !interes.version_sin_marca_disponible
+                      form.upload-form(method="POST" action=`/interests/${interes.id}/upload` enctype="multipart/form-data")
+                        .mb-2
+                          label.form-label Subir versión sin marca de agua
+                          input.form-control(type="file" name="image" accept="image/*" required)
+                        button.btn.btn-sm.btn-primary(type="submit")
+                          | 📤 Subir
+                    else
+                      .alert.alert-success
+                        | ✅ Versión sin marca disponible
+                        br
+                        a.btn.btn-sm.btn-success.mt-2(href=`/interests/${interes.id}/download`)
+                          | ⬇️ Descargar
+                      
+                      small.text-muted
+                        | El interesado ya puede descargar la versión sin marca.
+              
+              .card-footer
+                button.btn.btn-sm.btn-outline-primary.contact-btn(data-user=interes.usuario_interesado.id data-name=interes.usuario_interesado.nombre)
+                  | 💬 Contactar vía email
+                small.text-muted.ms-3
+                  | 📧 #{interes.usuario_interesado.email}
+    
+    else
+      .alert.alert-info.text-center
+        h4 No hay solicitudes
+        p Cuando alguien exprese interés en tus imágenes con copyright, aparecerán aquí.
+
+block scripts
+  script.
+    // Marcar como leído
+    document.querySelectorAll('.mark-read-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        try {
+          const response = await fetch(`/interests/${id}/read`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await response.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error);
+          }
+        } catch (error) {
+          alert('Error al marcar como leído');
+        }
+      });
+    });
+    
+    // Contactar
+    document.querySelectorAll('.contact-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const email = btn.parentElement.querySelector('.text-muted').textContent.replace('📧 ', '');
+        window.location.href = `mailto:${email}`;
+      });
+    });
