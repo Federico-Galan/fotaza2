@@ -1,22 +1,23 @@
 const express = require("express");
+const path = require("path");
 const app = express();
 const port = process.env.PORT || 3000;
 const sessionMiddleware = require("./src/middleware/session");
 const { userToViews } = require("./src/middleware/auth");
 
 // Middleware
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Sesión
 app.use(sessionMiddleware);
-app.use(userToViews); // Pasar usuario a todas las vistas
+app.use(userToViews);
 
 app.set("view engine", "pug");
-app.set("views", "./src/views");
+app.set("views", path.join(__dirname, "src", "views"));
 
-// routes
+// Routes
 const userRoutes = require("./src/routes/user");
 const galleryRoutes = require("./src/routes/galerry");
 const indexRoutes = require("./src/routes/home");
@@ -27,7 +28,6 @@ const ratingsRoutes = require("./src/routes/ratings");
 const reportsRoutes = require("./src/routes/reports");
 const notificationsRoutes = require('./src/routes/notifications');
 const interestsRoutes = require('./src/routes/interests');
-
 
 app.use(reportsRoutes);
 app.use(ratingsRoutes);
@@ -48,7 +48,7 @@ app.use((req, res) => {
             nombre: req.session.userNombre
         } : null
     });
-})
+});
 
 app.listen(port, () => {
     console.log(`Pagina Express iniciada en http://localhost:${port}`);
