@@ -56,16 +56,7 @@ const applyWatermarkToBuffer = async (imageBuffer, watermarkText, width, height)
         .toBuffer();
 };
 
-// Extraer storage path de una URL de Supabase
-const getStoragePathFromUrl = (url) => {
-    if (!url || !url.includes('/storage/v1/object/public/')) return null;
-    const parts = url.split('/storage/v1/object/public/');
-    if (parts.length < 2) return null;
-    // parts[1] = "bucketName/path/to/file"
-    const slashIndex = parts[1].indexOf('/');
-    if (slashIndex === -1) return null;
-    return parts[1].substring(slashIndex + 1);
-};
+
 
 // Crear nueva publicación — VERSIÓN SUPABASE
 const createPost = async (req, res) => {
