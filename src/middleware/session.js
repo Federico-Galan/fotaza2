@@ -3,36 +3,33 @@ const pgSession = require('connect-pg-simple')(session);
 const { Pool } = require('pg');
 require('dotenv').config();
 
-const isDatabaseUrlConfigured = Boolean(process.env.DATABASE_URL);
+const getPool = () => {
+    if (process.env.DATABASE_URL) {
+        const dbUrl = new URL(process.env.DATABASE_URL);
 
-// Normalizar DATABASE_URL: garantizar sslmode
-const normalizedDatabaseUrl = (() => {
-    if (!isDatabaseUrlConfigured) return null;
-
-    const url = new URL(process.env.DATABASE_URL);
-
-    if (!url.searchParams.has('sslmode')) {
-        url.searchParams.set('sslmode', 'require');
+        return new Pool({
+            host: dbUrl.hostname,
+            port: Number.parseInt(dbUrl.port, 10) || 5432,
+            database: dbUrl.pathname.slice(1),
+            user: decodeURIComponent(dbUrl.username),
+            password: decodeURIComponent(dbUrl.password),
+            ssl: {
+                require: true,
+                rejectUnauthorized: false
+            }
+        });
     }
 
-    return url.toString();
-})();
+    return new Pool({
+        host: process.env.DB_HOST,
+        port: Number.parseInt(process.env.DB_PORT, 10) || 5432,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME
+    });
+};
 
-const pool = isDatabaseUrlConfigured
-    ? new Pool({
-          connectionString: normalizedDatabaseUrl,
-          ssl: {
-              require: true,
-              rejectUnauthorized: false
-          }
-      })
-    : new Pool({
-          host: process.env.DB_HOST,
-          port: process.env.DB_PORT || 5432,
-          user: process.env.DB_USER,
-          password: process.env.DB_PASSWORD,
-          database: process.env.DB_NAME
-      });
+const pool = getPool();
 
 const sessionMiddleware = session({
     store: new pgSession({
