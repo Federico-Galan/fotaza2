@@ -5,10 +5,26 @@ require('dotenv').config();
 
 const isDatabaseUrlConfigured = Boolean(process.env.DATABASE_URL);
 
+// Normalizar DATABASE_URL: garantizar sslmode
+const normalizedDatabaseUrl = (() => {
+    if (!isDatabaseUrlConfigured) return null;
+
+    const url = new URL(process.env.DATABASE_URL);
+
+    if (!url.searchParams.has('sslmode')) {
+        url.searchParams.set('sslmode', 'require');
+    }
+
+    return url.toString();
+})();
+
 const pool = isDatabaseUrlConfigured
     ? new Pool({
-          connectionString: process.env.DATABASE_URL,
-          ssl: { rejectUnauthorized: false }
+          connectionString: normalizedDatabaseUrl,
+          ssl: {
+              require: true,
+              rejectUnauthorized: false
+          }
       })
     : new Pool({
           host: process.env.DB_HOST,
