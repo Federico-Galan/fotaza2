@@ -1,6 +1,7 @@
 const { Usuario, Publicacion, Imagen, Seguidor } = require('../models');
 const { Notificacion } = require('../models');
 const { Op } = require('sequelize');
+const { uploadFile } = require('../services/supabaseStorage');
 
 // Listar todos los usuarios
 const listUsers = async (req, res) => {
@@ -170,7 +171,13 @@ const updateProfile = async (req, res) => {
         }
         
         if (req.file) {
-            updateData.avatar = `/uploads/avatars/${req.file.filename}`;
+            const result = await uploadFile({
+                buffer: req.file.buffer,
+                mimetype: req.file.mimetype,
+                userId: req.session.userId,
+                folder: 'avatars'
+            });
+            updateData.avatar = result.url;
         }
         
         await usuario.update(updateData);
