@@ -7,7 +7,7 @@ function initStarRating(imagenId) {
   const avgSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .average-rating`);
   const totalSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .total-votes`);
   const messageSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .user-rating-message`);
-  
+  const isAuthor = esDueñoPublicacion === true || esDueñoPublicacion === 'true';
   // Verificar si el usuario está logueado
   const isLoggedIn = typeof userId !== 'undefined' && userId !== null && userId !== 'null';
   
@@ -23,6 +23,16 @@ function initStarRating(imagenId) {
       messageSpan.style.display = 'block';
       messageSpan.innerHTML = '<span style="color: #ffc107;">⭐ Inicia sesión para poder valorar esta imagen</span>';
     }
+    return;
+  }
+  
+  // Si es el autor de la publicación
+  if (isAuthor) {
+    stars.forEach(star => {
+      star.style.cursor = 'not-allowed';
+      star.style.opacity = '0.5';
+      star.title = 'No puedes valorar tu propia imagen';
+    });
     return;
   }
   
