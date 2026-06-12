@@ -26,6 +26,27 @@ Crear una comunidad de fotógrafos donde puedan compartir su trabajo, recibir fe
 
 ---
 
+## 👥 Usuarios
+### admin
+Usuario: admin@gmail.com
+Contraseña: 123456
+### validador
+Usuario: validador@gmail.com
+Contraseña: 123456
+### usuario normal
+Usuario: usuario@pruebas.com
+Contraseña: 123456
+
+Usuario: prueba2@gmail.com
+Contraseña: 123456
+
+---
+
+## Link web
+### [Link de la web en vercel](https://fotaza2.vercel.app/)
+
+
+
 ## 📦 Instalación y Configuración
 
 ### Requisitos previos
@@ -46,6 +67,9 @@ Crear una comunidad de fotógrafos donde puedan compartir su trabajo, recibir fe
 ### Problema 3: Valoración sin autenticación
 - Error: JSON.parse: unexpected character
 - Solución: Verificar autenticación antes de enviar peticiones y manejar errores 401.
+### Problema 4: Problemas al subir el servidor
+- me faltaban muchas variables y 500 errores aparecieron 
+- Solución : 6 horas preguntandole a la IA y a compañeros, entre todos pudimos solucionarlo 
 
 ### ✨ Mejoras Futuras
 
@@ -53,18 +77,21 @@ Crear una comunidad de fotógrafos donde puedan compartir su trabajo, recibir fe
 
 - Motor de búsqueda avanzado (por valoración, fecha, múltiples etiquetas)
 
+- Hacer unos fix con el sistema de valoracion
+
 - Modo oscuro
 
 - Subida de imágenes por URL
 
 - Sistema de reportes estadísticos para admin
 
+- Automatizar estados de publicaciones para que este al recibir las 3 denuncias no se vea en galeria
+
 ### Pasos para instalar y ejecutar
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/tuusuario/fotaza2.git
-cd fotaza2
+git clone https://github.com/Federico-Galan/fotaza2
 
 # 2. Instalar dependencias
 npm install

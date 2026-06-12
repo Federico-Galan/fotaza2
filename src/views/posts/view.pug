@@ -78,6 +78,11 @@ block content
                           | 🔐 
                           a(href="/login") Inicia sesión
                           |  para valorar esta imagen
+
+                    if user && user.id === post.usuario_id
+                      .text-center.mt-2
+                        small.text-danger
+                          | ⚠️ No puedes valorar tu propia imagen
               
               hr
               
