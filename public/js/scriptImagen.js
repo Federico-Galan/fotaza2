@@ -10,7 +10,29 @@ function initStarRating(imagenId) {
   const isAuthor = esDueñoPublicacion === true || esDueñoPublicacion === 'true';
   // Verificar si el usuario está logueado
   const isLoggedIn = typeof userId !== 'undefined' && userId !== null && userId !== 'null';
-  
+
+   // Cargar valoración actual
+  fetch(`/api/ratings/${imagenId}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Error en la respuesta');
+      return res.json();
+    })
+    .then(data => {
+      if (data.success) {
+        if (avgSpan) avgSpan.textContent = data.promedio || '0';
+        if (totalSpan) totalSpan.textContent = data.total || '0';
+        
+        if (data.userRating) {
+          updateStarsDisplay(data.userRating);
+        }
+      }
+    })
+    .catch(err => {
+      console.error('Error al cargar rating:', err);
+      if (avgSpan) avgSpan.textContent = '0';
+      if (totalSpan) totalSpan.textContent = '0';
+    });
+    
   // Si NO está logueado, mostrar mensaje y deshabilitar estrellas
   if (!isLoggedIn) {
     stars.forEach(star => {
@@ -28,6 +50,7 @@ function initStarRating(imagenId) {
   
   // Si es el autor de la publicación
   if (isAuthor) {
+    
     stars.forEach(star => {
       star.style.cursor = 'not-allowed';
       star.style.opacity = '0.5';
@@ -49,27 +72,7 @@ function initStarRating(imagenId) {
     });
   }
   
-  // Cargar valoración actual
-  fetch(`/api/ratings/${imagenId}`)
-    .then(res => {
-      if (!res.ok) throw new Error('Error en la respuesta');
-      return res.json();
-    })
-    .then(data => {
-      if (data.success) {
-        if (avgSpan) avgSpan.textContent = data.promedio || '0';
-        if (totalSpan) totalSpan.textContent = data.total || '0';
-        
-        if (data.userRating) {
-          updateStarsDisplay(data.userRating);
-        }
-      }
-    })
-    .catch(err => {
-      console.error('Error al cargar rating:', err);
-      if (avgSpan) avgSpan.textContent = '0';
-      if (totalSpan) totalSpan.textContent = '0';
-    });
+
   
   // Eventos de las estrellas
   stars.forEach((star, index) => {
