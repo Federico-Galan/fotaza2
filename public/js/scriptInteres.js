@@ -15,6 +15,7 @@ function initMeInteresa() {
     
     // Evento para abrir el modal
     meInteresaBtn.addEventListener('click', () => {
+        if (meInteresaBtn.disabled) return;
         const imagenId = meInteresaBtn.dataset.imagenId;
         if (interestImagenId) {
             interestImagenId.value = imagenId;

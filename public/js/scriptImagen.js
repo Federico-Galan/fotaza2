@@ -1,18 +1,29 @@
-// Función para inicializar valoraciones
-function initStarRating(imagenId) {
-  const container = document.querySelector(`.star-rating[data-imagen-id="${imagenId}"]`);
-  if (!container) return;
-  
-  const stars = container.querySelectorAll('.star');
-  const avgSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .average-rating`);
-  const totalSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .total-votes`);
-  const messageSpan = document.querySelector(`.rating-container[data-imagen-id="${imagenId}"] .user-rating-message`);
-  const isAuthor = esDueñoPublicacion === true || esDueñoPublicacion === 'true';
-  // Verificar si el usuario está logueado
-  const isLoggedIn = typeof userId !== 'undefined' && userId !== null && userId !== 'null';
+// Función para cargar/actualizar el rating de una imagen en el componente
+function loadStarRating(targetImagenId) {
+  const container = document.querySelector('.star-rating');
+  const ratingContainer = document.querySelector('.rating-container');
+  if (!container || !ratingContainer || !targetImagenId) return;
 
-   // Cargar valoración actual
-  fetch(`/api/ratings/${imagenId}`)
+  ratingContainer.dataset.imagenId = targetImagenId;
+  container.dataset.imagenId = targetImagenId;
+
+  const stars = container.querySelectorAll('.star');
+  const avgSpan = ratingContainer.querySelector('.average-rating');
+  const totalSpan = ratingContainer.querySelector('.total-votes');
+
+  const updateStarsDisplay = (rating) => {
+    stars.forEach((star, idx) => {
+      if (idx < rating) {
+        star.textContent = '★';
+        star.classList.add('active');
+      } else {
+        star.textContent = '☆';
+        star.classList.remove('active');
+      }
+    });
+  };
+
+  fetch(`/api/ratings/${targetImagenId}`)
     .then(res => {
       if (!res.ok) throw new Error('Error en la respuesta');
       return res.json();
@@ -21,17 +32,33 @@ function initStarRating(imagenId) {
       if (data.success) {
         if (avgSpan) avgSpan.textContent = data.promedio || '0';
         if (totalSpan) totalSpan.textContent = data.total || '0';
-        
-        if (data.userRating) {
-          updateStarsDisplay(data.userRating);
-        }
+        updateStarsDisplay(data.userRating || 0);
       }
     })
     .catch(err => {
       console.error('Error al cargar rating:', err);
       if (avgSpan) avgSpan.textContent = '0';
       if (totalSpan) totalSpan.textContent = '0';
+      updateStarsDisplay(0);
     });
+}
+
+// Función para inicializar valoraciones
+function initStarRating(initialImagenId) {
+  const container = document.querySelector(`.star-rating[data-imagen-id="${initialImagenId}"]`);
+  if (!container) return;
+  
+  const stars = container.querySelectorAll('.star');
+  const ratingContainer = document.querySelector(`.rating-container[data-imagen-id="${initialImagenId}"]`);
+  const avgSpan = ratingContainer ? ratingContainer.querySelector('.average-rating') : null;
+  const totalSpan = ratingContainer ? ratingContainer.querySelector('.total-votes') : null;
+  const messageSpan = ratingContainer ? ratingContainer.querySelector('.user-rating-message') : null;
+  const isAuthor = esDueñoPublicacion === true || esDueñoPublicacion === 'true';
+  // Verificar si el usuario está logueado
+  const isLoggedIn = typeof userId !== 'undefined' && userId !== null && userId !== 'null';
+
+  // Cargar valoración actual
+  loadStarRating(initialImagenId);
     
   // Si NO está logueado, mostrar mensaje y deshabilitar estrellas
   if (!isLoggedIn) {
@@ -71,9 +98,7 @@ function initStarRating(imagenId) {
     });
   }
   
-  
-  
-  // Eventos de las estrellas
+  // Eventos de las estrellas (siempre leen el data-imagen-id actual del carrusel)
   stars.forEach((star, index) => {
     const value = index + 1;
     
@@ -84,7 +109,8 @@ function initStarRating(imagenId) {
     });
     
     star.addEventListener('mouseleave', () => {
-      fetch(`/api/ratings/${imagenId}`)
+      const currentImgId = container.dataset.imagenId;
+      fetch(`/api/ratings/${currentImgId}`)
         .then(res => res.ok ? res.json() : null)
         .then(data => {
           if (data && data.success && data.userRating) {
@@ -97,8 +123,9 @@ function initStarRating(imagenId) {
     });
     
     star.addEventListener('click', async () => {
+      const currentImgId = container.dataset.imagenId;
       try {
-        const response = await fetch(`/api/ratings/${imagenId}`, {
+        const response = await fetch(`/api/ratings/${currentImgId}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ puntuacion: value })
@@ -119,7 +146,7 @@ function initStarRating(imagenId) {
         if (data.success) {
           updateStarsDisplay(value);
           
-          const ratingResponse = await fetch(`/api/ratings/${imagenId}`);
+          const ratingResponse = await fetch(`/api/ratings/${currentImgId}`);
           const ratingData = await ratingResponse.json();
           if (ratingData.success) {
             if (avgSpan) avgSpan.textContent = ratingData.promedio || '0';
@@ -135,14 +162,12 @@ function initStarRating(imagenId) {
           }
         } else {
           alert(data.error || 'Error al valorar');
-          // Si el error es por no autenticado, redirigir
           if (data.error && data.error.includes('sesión')) {
             window.location.href = '/login';
           }
         }
       } catch (error) {
         console.error('Error:', error);
-        // Si el error contiene "redirect" o es de autenticación
         if (error.message.includes('redirect') || error.message.includes('login')) {
           alert('🔐 Debes iniciar sesión para valorar imágenes');
           window.location.href = '/login';
@@ -184,6 +209,7 @@ async function loadComments() {
       data.comentarios.forEach(comentario => {
         const fecha = new Date(comentario.created_at).toLocaleString();
         const esAutorComentario = userId === comentario.usuario_id;
+        const puedeEliminar = esAutorComentario || esDueñoPublicacion || (typeof esAdmin !== 'undefined' && esAdmin);
         
         html += `
           <div class="comment-item mb-3 p-3 bg-light rounded" data-comment-id="${comentario.id}">
@@ -194,7 +220,7 @@ async function loadComments() {
               </div>
               <div>
                 ${!esAutorComentario && userId ? `<button class="btn btn-sm btn-outline-danger report-comment-btn" data-id="${comentario.id}">🚩 Denunciar</button>` : ''}
-                ${(esAutorComentario || esDueñoPublicacion) && userId ? `<button class="btn btn-sm btn-outline-danger delete-comment-btn ms-1" data-id="${comentario.id}">🗑️ Eliminar</button>` : ''}
+                ${puedeEliminar && userId ? `<button class="btn btn-sm btn-outline-danger delete-comment-btn ms-1" data-id="${comentario.id}">🗑️ Eliminar</button>` : ''}
               </div>
             </div>
             <p class="mt-2 mb-0">${escapeHtml(comentario.contenido)}</p>
@@ -266,6 +292,35 @@ function attachCommentEvents() {
 
 // Inicializar
 loadComments();
+
+// Sincronizar valoración, comentarios y botón "Me interesa" al cambiar de imagen en el carrusel
+const imageCarousel = document.getElementById('imageCarousel');
+if (imageCarousel && Array.isArray(imagenes) && imagenes.length > 1) {
+  imageCarousel.addEventListener('slid.bs.carousel', (event) => {
+    const nuevaImagen = imagenes[event.to];
+    if (!nuevaImagen) return;
+
+    imagenId = nuevaImagen.id;
+    loadStarRating(imagenId);
+    loadComments();
+
+    const meInteresaBtn = document.getElementById('meInteresaActionBtn');
+    if (meInteresaBtn) {
+      meInteresaBtn.dataset.imagenId = imagenId;
+      if (nuevaImagen.licencia === 'copyright') {
+        meInteresaBtn.disabled = false;
+        meInteresaBtn.classList.remove('btn-secondary');
+        meInteresaBtn.classList.add('btn-success');
+        meInteresaBtn.textContent = '💚 Me interesa esta imagen';
+      } else {
+        meInteresaBtn.disabled = true;
+        meInteresaBtn.classList.remove('btn-success');
+        meInteresaBtn.classList.add('btn-secondary');
+        meInteresaBtn.textContent = '🔒 Me interesa (solo con copyright)';
+      }
+    }
+  });
+}
 
 const commentForm = document.getElementById('commentForm');
 if (commentForm) {

@@ -1,4 +1,4 @@
-const { Publicacion, Imagen, Etiqueta, Usuario } = require('../models');
+const { Publicacion, Imagen, Etiqueta, Usuario, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 // Mostrar galería con todas las imágenes públicas
@@ -38,8 +38,18 @@ const showGallery = async (req, res) => {
         // Configurar ordenamiento
         let orderCondition = [['created_at', 'DESC']];
         if (orden === 'valoracion') {
-            // Por ahora ordenamos por fecha, luego agregaremos valoración
-            orderCondition = [['created_at', 'DESC']];
+            orderCondition = [
+                [
+                    sequelize.literal(`(
+                        SELECT COALESCE(AVG(v.puntuacion), 0)
+                        FROM valoraciones v
+                        INNER JOIN imagenes img ON v.imagen_id = img.id
+                        WHERE img.publicacion_id = "Publicacion"."id"
+                    )`),
+                    'DESC'
+                ],
+                ['created_at', 'DESC']
+            ];
         } else if (orden === 'antiguo') {
             orderCondition = [['created_at', 'ASC']];
         }

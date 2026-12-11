@@ -1,4 +1,4 @@
-const { Usuario, Publicacion, Imagen, Seguidor } = require('../models');
+const { Usuario, Publicacion, Imagen, Seguidor, sequelize } = require('../models');
 const { Notificacion } = require('../models');
 const { Op } = require('sequelize');
 const { uploadFile } = require('../services/supabaseStorage');
@@ -11,19 +11,37 @@ const listUsers = async (req, res) => {
             attributes: ['id', 'nombre', 'email', 'avatar', 'rol', 'created_at'],
             order: [['nombre', 'ASC']]
         });
-        
-        const usuariosConStats = await Promise.all(usuarios.map(async (usuario) => {
-            const seguidoresCount = await Seguidor.count({
-                where: { seguido_id: usuario.id }
-            });
-            const publicacionesCount = await Publicacion.count({
-                where: { usuario_id: usuario.id, activa: true }
-            });
-            return {
-                ...usuario.toJSON(),
-                seguidores: seguidoresCount,
-                publicaciones: publicacionesCount
-            };
+
+        const [seguidoresRows, publicacionesRows, misSeguidosRows] = await Promise.all([
+            Seguidor.findAll({
+                attributes: ['seguido_id', [sequelize.fn('COUNT', sequelize.col('seguidor_id')), 'total']],
+                group: ['seguido_id'],
+                raw: true
+            }),
+            Publicacion.findAll({
+                where: { activa: true },
+                attributes: ['usuario_id', [sequelize.fn('COUNT', sequelize.col('id')), 'total']],
+                group: ['usuario_id'],
+                raw: true
+            }),
+            req.session.userId
+                ? Seguidor.findAll({
+                    where: { seguidor_id: req.session.userId },
+                    attributes: ['seguido_id'],
+                    raw: true
+                })
+                : Promise.resolve([])
+        ]);
+
+        const seguidoresMap = new Map(seguidoresRows.map(r => [r.seguido_id, parseInt(r.total, 10) || 0]));
+        const publicacionesMap = new Map(publicacionesRows.map(r => [r.usuario_id, parseInt(r.total, 10) || 0]));
+        const followingSet = new Set(misSeguidosRows.map(r => r.seguido_id));
+
+        const usuariosConStats = usuarios.map(usuario => ({
+            ...usuario.toJSON(),
+            seguidores: seguidoresMap.get(usuario.id) || 0,
+            publicaciones: publicacionesMap.get(usuario.id) || 0,
+            isFollowing: followingSet.has(usuario.id)
         }));
         
         res.render('users/list', {

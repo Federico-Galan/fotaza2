@@ -294,7 +294,8 @@ const viewPost = async (req, res) => {
             warning: req.query.warning,
             user: req.session.userId ? {
                 id: req.session.userId,
-                nombre: req.session.userNombre
+                nombre: req.session.userNombre,
+                rol: req.session.userRole
             } : null
         });
     } catch (error) {

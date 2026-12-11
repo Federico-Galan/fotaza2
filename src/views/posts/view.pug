@@ -32,7 +32,7 @@ block content
               // Galería de imágenes
               - const imagenes = post.Imagens || post.Imagenes || []
               if imagenes.length > 0
-                #imageCarousel.carousel.slide(data-bs-ride="carousel")
+                #imageCarousel.carousel.slide
                   .carousel-inner
                     each imagen, index in imagenes
                       .carousel-item(class=index === 0 ? 'active' : '' style="position: relative;")
@@ -51,10 +51,11 @@ block content
                             style="position: absolute; bottom: 10px; right: 10px; z-index: 10;"
                           ) 🚩 Denunciar imagen
                   
-                  button.carousel-control-prev(type="button" data-bs-target="#imageCarousel" data-bs-slide="prev")
-                    span.carousel-control-prev-icon
-                  button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
-                    span.carousel-control-next-icon
+                  if imagenes.length > 1
+                    button.carousel-control-prev(type="button" data-bs-target="#imageCarousel" data-bs-slide="prev")
+                      span.carousel-control-prev-icon
+                    button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
+                      span.carousel-control-next-icon
                   
                   // Componente de valoración
                   .rating-container.mt-4.p-3.bg-light.rounded.mx-auto(style="max-width: 400px" data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
@@ -106,12 +107,17 @@ block content
                   | 🗑️ Eliminar publicación
               else if user
                 - const primeraImagen = imagenes[0]
-                if primeraImagen && primeraImagen.licencia === 'copyright'
-                  button.btn.btn-success.w-100.mb-2.me-interesa-btn(data-imagen-id=primeraImagen.id)
-                    | 💚 Me interesa esta imagen
-                else
-                  button.btn.btn-secondary.w-100.mb-2.disabled
-                    | 🔒 Me interesa (solo con copyright)
+                if primeraImagen
+                  button#meInteresaActionBtn.btn.w-100.mb-2.me-interesa-btn(
+                    type="button"
+                    data-imagen-id=primeraImagen.id
+                    class=primeraImagen.licencia === 'copyright' ? 'btn-success' : 'btn-secondary'
+                    disabled=(primeraImagen.licencia !== 'copyright')
+                  )
+                    if primeraImagen.licencia === 'copyright'
+                      | 💚 Me interesa esta imagen
+                    else
+                      | 🔒 Me interesa (solo con copyright)
               else
                 a.btn.btn-primary.w-100(href='/login')
                   | Inicia sesión para interactuar
@@ -172,8 +178,9 @@ block scripts
   // Variables globales
   script.
     const imagenes = !{JSON.stringify(post.Imagens || post.Imagenes || [])};
-    const imagenId = imagenes.length > 0 ? imagenes[0].id : null;
+    let imagenId = imagenes.length > 0 ? imagenes[0].id : null;
     const esDueñoPublicacion = #{user && user.id === post.usuario_id ? 'true' : 'false'};
+    const esAdmin = #{user && user.rol === 'admin' ? 'true' : 'false'};
     const userId = #{user && user.id ? user.id : 'null'};
     const postId = #{post && post.id ? post.id : 'null'};
   
