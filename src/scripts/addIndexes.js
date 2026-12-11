@@ -8,7 +8,8 @@ const INDEX_STATEMENTS = [
     'CREATE INDEX IF NOT EXISTS idx_usuarios_activo_nombre ON usuarios (activo, nombre)',
     'CREATE INDEX IF NOT EXISTS idx_comentarios_imagen_activo ON comentarios (imagen_id, activo)',
     'CREATE INDEX IF NOT EXISTS idx_notificaciones_usuario_leida ON notificaciones (usuario_id, leida, created_at DESC)',
-    'CREATE INDEX IF NOT EXISTS idx_denuncias_imagenes_estado ON denuncias_imagenes (estado)'
+    'CREATE INDEX IF NOT EXISTS idx_denuncias_imagenes_estado ON denuncias_imagenes (estado)',
+    'CREATE INDEX IF NOT EXISTS idx_colecciones_usuario_nombre ON colecciones (usuario_id, nombre)'
 ];
 
 async function createIndexes() {

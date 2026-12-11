@@ -3,6 +3,7 @@ extends ../layout.pug
 block content
   .container.mt-4
     h1 Panel de Validador - Denuncias Pendientes
+    p.text-muted Se listan publicaciones activas que superaron las 3 denuncias de diferentes usuarios.
     
     if publicacionesConDenuncias && publicacionesConDenuncias.length > 0
       each item in publicacionesConDenuncias
@@ -11,7 +12,8 @@ block content
             h4.mb-0 Publicación: #{item.publicacion.titulo}
             small.text-muted
               | Autor: #{item.publicacion.Usuario.nombre} | 
-              | Denuncias: #{item.denuncias.length}
+              | Denunciantes distintos: #{item.uniqueReportersCount} | 
+              | Total denuncias: #{item.denuncias.length}
           
           .card-body
             .row

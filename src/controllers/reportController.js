@@ -14,6 +14,13 @@ const reportImage = async (req, res) => {
                 error: 'Debes proporcionar un motivo para la denuncia'
             });
         }
+
+        if (!descripcion || descripcion.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Debes proporcionar una descripción para la denuncia'
+            });
+        }
         
         // Verificar que la imagen existe
         const imagen = await Imagen.findByPk(imagenId, {
@@ -55,20 +62,24 @@ const reportImage = async (req, res) => {
             imagen_id: imagenId,
             usuario_id: usuarioId,
             motivo: motivo.trim(),
-            descripcion: descripcion || null,
+            descripcion: descripcion.trim(),
             estado: 'pendiente'
         });
         
-        // Contar cuántas denuncias tiene esta imagen
-        const cantidadDenuncias = await DenunciaImagen.count({
-            where: {
-                imagen_id: imagenId,
-                estado: 'pendiente'
-            }
+        // Contar cuántos usuarios DIFERENTES denunciaron la publicación (regla: más de 3)
+        const [countRow] = await sequelize.query(`
+            SELECT COUNT(DISTINCT d.usuario_id) AS total_usuarios
+            FROM denuncias_imagenes d
+            INNER JOIN imagenes img ON d.imagen_id = img.id
+            WHERE img.publicacion_id = $1 AND d.estado = 'pendiente'
+        `, {
+            bind: [imagen.publicacion_id],
+            type: sequelize.QueryTypes.SELECT
         });
+        const cantidadDenuncias = parseInt(countRow?.total_usuarios || 0, 10);
               
-        // Si alcanza 3 denuncias pendientes, notificar a validadores y administradores
-        if (cantidadDenuncias === 3) {
+        // Si supera las 3 denuncias de diferentes usuarios (> 3), notificar a validadores y administradores
+        if (cantidadDenuncias === 4) {
             try {
                 const moderadores = await Usuario.findAll({
                     where: { rol: ['validador', 'admin'], activo: true },
@@ -90,9 +101,9 @@ const reportImage = async (req, res) => {
         
         res.json({
             success: true,
-            message: 'Imagen denunciada correctamente. Será revisada por un validador.',
+            message: 'Imagen denunciada correctamente. Será revisada si acumula más de 3 denuncias.',
             cantidadDenuncias: cantidadDenuncias,
-            requiereRevision: cantidadDenuncias >= 3
+            requiereRevision: cantidadDenuncias > 3
         });
         
     } catch (error) {
@@ -143,24 +154,34 @@ const getPendingReports = async (req, res) => {
             order: [['created_at', 'ASC']]
         });
         
-        // Agrupar por publicación
+        // Agrupar por publicación y filtrar las que tengan MÁS DE 3 denuncias de diferentes usuarios
         const publicacionesConDenuncias = {};
         denuncias.forEach(denuncia => {
-            if (denuncia.Imagen && denuncia.Imagen.Publicacion) {
+            if (denuncia.Imagen && denuncia.Imagen.Publicacion && denuncia.Imagen.Publicacion.activa) {
                 const publicacionId = denuncia.Imagen.Publicacion.id;
                 if (!publicacionesConDenuncias[publicacionId]) {
                     publicacionesConDenuncias[publicacionId] = {
                         publicacion: denuncia.Imagen.Publicacion,
-                        denuncias: []
+                        denuncias: [],
+                        uniqueReporters: new Set()
                     };
                 }
                 publicacionesConDenuncias[publicacionId].denuncias.push(denuncia);
+                publicacionesConDenuncias[publicacionId].uniqueReporters.add(denuncia.usuario_id);
             }
         });
+
+        const publicacionesParaValidar = Object.values(publicacionesConDenuncias)
+            .filter(item => item.uniqueReporters.size > 3)
+            .map(item => ({
+                publicacion: item.publicacion,
+                denuncias: item.denuncias,
+                uniqueReportersCount: item.uniqueReporters.size
+            }));
         
         res.render('admin/reports', {
             title: 'Panel de Validación - Denuncias Pendientes',
-            publicacionesConDenuncias: Object.values(publicacionesConDenuncias),
+            publicacionesConDenuncias: publicacionesParaValidar,
             user: {
                 id: req.session.userId,
                 nombre: req.session.userNombre,
@@ -213,9 +234,16 @@ const approveReport = async (req, res) => {
         
         // Verificar si el usuario llegó a 3 publicaciones bajadas
         const usuarioActualizado = await Usuario.findByPk(publicacion.usuario_id);
+        let usuarioInactivado = false;
         
         if (usuarioActualizado.publicaciones_bajadas >= 3) {
             await usuarioActualizado.update({ activo: false });
+            usuarioInactivado = true;
+            // Cerrar sesiones activas del usuario inactivado en PostgreSQL
+            await sequelize.query(
+                `DELETE FROM session WHERE (sess->>'userId')::int = $1`,
+                { bind: [usuarioActualizado.id] }
+            ).catch(err => console.error('No se pudieron invalidar sesiones del usuario:', err.message));
             console.log(`🚫 Usuario ${usuarioActualizado.nombre} ha sido desactivado por tener 3 publicaciones bajadas`);
         }
         
@@ -230,7 +258,10 @@ const approveReport = async (req, res) => {
         
         res.json({
             success: true,
-            message: 'Publicación desactivada correctamente'
+            usuarioInactivado,
+            message: usuarioInactivado
+                ? 'Publicación desactivada. El usuario alcanzó 3 publicaciones bajadas y su cuenta fue inactivada.'
+                : 'Publicación desactivada correctamente'
         });
         
     } catch (error) {

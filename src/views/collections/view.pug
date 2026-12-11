@@ -1,0 +1,71 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    .d-flex.flex-wrap.justify-content-between.align-items-center.mb-4
+      div
+        h1.mb-1
+          | #{esFavoritos ? '⭐ ' : '📁 '}#{coleccion.nombre}
+          span.badge.bg-dark.ms-2.fs-6 🔒 Privada
+        p.text-muted.mb-0 #{paginacion.totalItems} publicación(es) guardada(s)
+      a.btn.btn-outline-secondary(href="/collections") ← Volver a mis colecciones
+
+    if publicaciones && publicaciones.length > 0
+      .row
+        each publicacion in publicaciones
+          .col-md-4.col-lg-3.mb-4
+            .card.h-100.shadow-sm
+              if publicacion.Imagens && publicacion.Imagens[0]
+                a(href=`/posts/${publicacion.id}`)
+                  img.card-img-top(src=publicacion.Imagens[0].url alt=publicacion.titulo style="height: 190px; object-fit: cover;")
+              else
+                .card-img-top.bg-secondary.d-flex.align-items-center.justify-content-center(style="height: 190px")
+                  span.text-white Sin imagen
+
+              .card-body
+                h6.card-title.text-truncate
+                  a.text-decoration-none.text-dark(href=`/posts/${publicacion.id}`)= publicacion.titulo
+                if publicacion.Usuario
+                  small.text-muted.d-block Por #{publicacion.Usuario.nombre}
+                small.text-muted Guardado el #{new Date(publicacion.guardadoEn || publicacion.created_at).toLocaleDateString()}
+
+              .card-footer.bg-transparent.d-flex.gap-2
+                a.btn.btn-sm.btn-outline-primary.flex-grow-1(href=`/posts/${publicacion.id}`) Ver
+                button.btn.btn-sm.btn-outline-danger.remove-from-col-btn(
+                  type="button"
+                  data-coleccion-id=coleccion.id
+                  data-post-id=publicacion.id
+                  title="Quitar de esta colección"
+                ) ✖ Quitar
+
+      include ../partials/pagination.pug
+    else
+      .alert.alert-info.text-center.py-4
+        h4 Esta colección está vacía
+        p Guarda publicaciones desde la galería para verlas aquí.
+        a.btn.btn-primary(href="/gallery") Explorar galería
+
+block scripts
+  script.
+    document.querySelectorAll('.remove-from-col-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const colId = btn.dataset.coleccionId;
+        const postId = btn.dataset.postId;
+        if (!confirm('¿Quitar esta publicación de la colección?')) return;
+
+        try {
+          const res = await fetch(`/api/collections/${colId}/posts/${postId}`, {
+            method: 'DELETE',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error || 'Error al quitar publicación');
+          }
+        } catch (err) {
+          alert('Error al quitar publicación');
+        }
+      });
+    });

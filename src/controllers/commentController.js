@@ -143,7 +143,13 @@ const deleteComment = async (req, res) => {
             });
         }
         
-        await comentario.destroy();
+        await sequelize.transaction(async (t) => {
+            await DenunciaComentario.destroy({
+                where: { comentario_id: comentario.id },
+                transaction: t
+            });
+            await comentario.destroy({ transaction: t });
+        });
         
         res.json({ 
             success: true, 
@@ -221,7 +227,7 @@ const reportComment = async (req, res) => {
             where: { comentario_id: comentarioId }
         });
         
-        if (cantidadDenuncias >= 3) {
+        if (cantidadDenuncias === 1 && comentario.Imagen.Publicacion.usuario_id !== usuarioId) {
             await Notificacion.create({
                 usuario_id: comentario.Imagen.Publicacion.usuario_id,
                 tipo: 'denuncia_comentario',
@@ -292,10 +298,103 @@ const toggleComments = async (req, res) => {
     }
 };
 
+// Listar comentarios denunciados en publicaciones del autor (organizados)
+const getReportedCommentsForAuthor = async (req, res) => {
+    try {
+        const usuarioId = req.session.userId;
+
+        const comentarios = await Comentario.findAll({
+            where: {
+                activo: true,
+                denunciado: true
+            },
+            include: [
+                {
+                    model: Usuario,
+                    as: 'Usuario',
+                    attributes: ['id', 'nombre', 'avatar']
+                },
+                {
+                    model: Imagen,
+                    as: 'Imagen',
+                    required: true,
+                    include: [{
+                        model: Publicacion,
+                        as: 'Publicacion',
+                        where: { usuario_id: usuarioId },
+                        required: true,
+                        attributes: ['id', 'titulo']
+                    }]
+                },
+                {
+                    model: DenunciaComentario,
+                    include: [{
+                        model: Usuario,
+                        attributes: ['id', 'nombre']
+                    }]
+                }
+            ],
+            order: [['created_at', 'DESC']]
+        });
+
+        res.render('comments/reported', {
+            title: 'Comentarios Denunciados',
+            comentarios: comentarios.map(c => c.toJSON()),
+            user: {
+                id: req.session.userId,
+                nombre: req.session.userNombre,
+                rol: req.session.userRole
+            }
+        });
+    } catch (error) {
+        console.error('Error en getReportedCommentsForAuthor:', error);
+        res.status(500).send('Error al cargar comentarios denunciados');
+    }
+};
+
+// Desestimar denuncias de un comentario (solo dueño de publicación o admin)
+const dismissCommentReports = async (req, res) => {
+    try {
+        const comentarioId = req.params.comentarioId;
+        const comentario = await Comentario.findByPk(comentarioId, {
+            include: [{
+                model: Imagen,
+                as: 'Imagen',
+                include: [{ model: Publicacion, as: 'Publicacion' }]
+            }]
+        });
+
+        if (!comentario) {
+            return res.status(404).json({ success: false, error: 'Comentario no encontrado' });
+        }
+
+        const esDueñoPublicacion = comentario.Imagen.Publicacion.usuario_id === req.session.userId;
+        const esAdmin = req.session.userRole === 'admin';
+        if (!esDueñoPublicacion && !esAdmin) {
+            return res.status(403).json({ success: false, error: 'No tienes permiso' });
+        }
+
+        await sequelize.transaction(async (t) => {
+            await DenunciaComentario.destroy({
+                where: { comentario_id: comentario.id },
+                transaction: t
+            });
+            await comentario.update({ denunciado: false }, { transaction: t });
+        });
+
+        res.json({ success: true, message: 'Denuncias desestimadas correctamente' });
+    } catch (error) {
+        console.error('Error en dismissCommentReports:', error);
+        res.status(500).json({ success: false, error: 'Error al desestimar denuncias' });
+    }
+};
+
 module.exports = {
     getComments,
     createComment,
     deleteComment,
     reportComment,
-    toggleComments
+    toggleComments,
+    getReportedCommentsForAuthor,
+    dismissCommentReports
 };

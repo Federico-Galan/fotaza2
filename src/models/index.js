@@ -69,10 +69,14 @@ Usuario.hasMany(Notificacion, { foreignKey: 'usuario_origen_id', as: 'notificaci
 Notificacion.belongsTo(Usuario, { foreignKey: 'usuario_origen_id', as: 'usuario_origen' });
 
 // Colecciones
-Usuario.hasMany(Coleccion, { foreignKey: 'usuario_id' });
-Coleccion.belongsTo(Usuario, { foreignKey: 'usuario_id' });
-Coleccion.belongsToMany(Publicacion, { through: ColeccionPublicacion, foreignKey: 'coleccion_id' });
-Publicacion.belongsToMany(Coleccion, { through: ColeccionPublicacion, foreignKey: 'publicacion_id' });
+Usuario.hasMany(Coleccion, { foreignKey: 'usuario_id', onDelete: 'CASCADE' });
+Coleccion.belongsTo(Usuario, { foreignKey: 'usuario_id', onDelete: 'CASCADE' });
+Coleccion.belongsToMany(Publicacion, { through: ColeccionPublicacion, foreignKey: 'coleccion_id', onDelete: 'CASCADE' });
+Publicacion.belongsToMany(Coleccion, { through: ColeccionPublicacion, foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
+Coleccion.hasMany(ColeccionPublicacion, { foreignKey: 'coleccion_id', onDelete: 'CASCADE' });
+ColeccionPublicacion.belongsTo(Coleccion, { foreignKey: 'coleccion_id', onDelete: 'CASCADE' });
+Publicacion.hasMany(ColeccionPublicacion, { foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
+ColeccionPublicacion.belongsTo(Publicacion, { foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
 
 // Relaciones de DenunciaComentario
 DenunciaComentario.belongsTo(Comentario, { foreignKey: 'comentario_id', onDelete: 'CASCADE' });

@@ -1,4 +1,5 @@
-const { Publicacion, Imagen, Etiqueta, Usuario, Comentario, Valoracion, DenunciaImagen, DenunciaComentario, Denuncia, Interesado, PublicacionEtiqueta, ColeccionPublicacion } = require('../models');
+const { Op } = require('sequelize');
+const { Publicacion, Imagen, Etiqueta, Usuario, Comentario, Valoracion, DenunciaImagen, DenunciaComentario, Denuncia, Interesado, PublicacionEtiqueta, Coleccion, ColeccionPublicacion } = require('../models');
 const { sequelize } = require('../models');
 const sharp = require('sharp');
 const { uploadFile, deleteFile } = require('../services/supabaseStorage');
@@ -11,6 +12,22 @@ const escapeXml = (unsafe = '') =>
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&apos;');
+
+const hasActiveReport = async (postId) => {
+    const count = await DenunciaImagen.count({
+        where: {
+            estado: { [Op.in]: ['pendiente', 'aprobada'] }
+        },
+        include: [{
+            model: Imagen,
+            as: 'Imagen',
+            attributes: [],
+            where: { publicacion_id: postId },
+            required: true
+        }]
+    });
+    return count > 0;
+};
 
 const deleteImagesDependencies = async (imagenIds, transaction) => {
     if (!imagenIds || imagenIds.length === 0) return;
@@ -288,9 +305,40 @@ const viewPost = async (req, res) => {
             });
         }
 
+        const tieneDenuncias = await hasActiveReport(postId);
+
+        let userCollections = [];
+        let savedCollections = [];
+        let isFavorite = false;
+        if (req.session.userId) {
+            userCollections = await Coleccion.findAll({
+                where: { usuario_id: req.session.userId },
+                order: [['nombre', 'ASC']]
+            });
+            const colIds = userCollections.map(c => c.id);
+            if (colIds.length > 0) {
+                const savedRows = await ColeccionPublicacion.findAll({
+                    where: {
+                        coleccion_id: { [Op.in]: colIds },
+                        publicacion_id: postId
+                    },
+                    attributes: ['coleccion_id']
+                });
+                const savedIdSet = new Set(savedRows.map(r => r.coleccion_id));
+                savedCollections = userCollections
+                    .filter(c => savedIdSet.has(c.id))
+                    .map(c => c.toJSON());
+                isFavorite = savedCollections.some(c => c.nombre.toLowerCase() === 'favoritos');
+            }
+        }
+
         res.render('posts/view', {
             title: post.titulo,
             post: post.toJSON(),
+            tieneDenuncias,
+            userCollections: userCollections.map(c => c.toJSON()),
+            savedCollections,
+            isFavorite,
             success: req.query.success,
             warning: req.query.warning,
             user: req.session.userId ? {
@@ -382,6 +430,10 @@ const showEditForm = async (req, res) => {
             return res.status(403).send('No tienes permiso para editar esta publicación');
         }
 
+        if (await hasActiveReport(postId)) {
+            return res.redirect(`/posts/${postId}?warning=${encodeURIComponent('Esta publicación recibió una denuncia y no puede modificarse.')}`);
+        }
+
         const etiquetasString = post.Etiqueta ? post.Etiqueta.map(e => e.nombre).join(', ') : '';
 
         res.render('posts/edit', {
@@ -422,6 +474,10 @@ const updatePost = async (req, res) => {
 
         if (!post) return res.status(404).send('Publicación no encontrada');
         if (post.usuario_id !== req.session.userId) return res.status(403).send('No tienes permiso');
+
+        if (await hasActiveReport(postId)) {
+            return res.redirect(`/posts/${postId}?warning=${encodeURIComponent('Esta publicación recibió una denuncia y no puede modificarse.')}`);
+        }
 
         await post.update({
             titulo,
@@ -516,6 +572,13 @@ const deleteImage = async (req, res) => {
             return res.status(403).json({ error: 'No tienes permiso' });
         }
 
+        if (await hasActiveReport(imagen.publicacion_id)) {
+            return res.status(403).json({
+                success: false,
+                error: 'No puedes modificar una publicación que tiene denuncias registradas.'
+            });
+        }
+
         const totalImagenes = await Imagen.count({ where: { publicacion_id: imagen.publicacion_id } });
         if (totalImagenes <= 1) {
             return res.status(400).json({
@@ -555,6 +618,10 @@ const addImages = async (req, res) => {
         const post = await Publicacion.findByPk(postId);
         if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
         if (post.usuario_id !== req.session.userId) return res.status(403).json({ error: 'No tienes permiso' });
+
+        if (await hasActiveReport(postId)) {
+            return res.redirect(`/posts/${postId}?warning=${encodeURIComponent('Esta publicación recibió una denuncia y no puede modificarse.')}`);
+        }
 
         if (!files || files.length === 0) {
             return res.redirect(`/posts/${postId}/edit?error=Debes seleccionar al menos una imagen`);

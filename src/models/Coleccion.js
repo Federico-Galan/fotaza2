@@ -25,7 +25,13 @@ const Coleccion = sequelize.define('Coleccion', {
     }
 }, {
     tableName: 'colecciones',
-    timestamps: false
+    timestamps: false,
+    indexes: [
+        {
+            name: 'idx_colecciones_usuario_nombre',
+            fields: ['usuario_id', 'nombre']
+        }
+    ]
 });
 
 module.exports = Coleccion;
