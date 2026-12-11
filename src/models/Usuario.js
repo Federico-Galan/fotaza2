@@ -49,7 +49,13 @@ const Usuario = sequelize.define('Usuario', {
     }
 }, {
     tableName: 'usuarios',
-    timestamps: false  // Porque usamos created_at manual
+    timestamps: false,  // Porque usamos created_at manual
+    indexes: [
+        {
+            name: 'idx_usuarios_activo_nombre',
+            fields: ['activo', 'nombre']
+        }
+    ]
 });
 
 module.exports = Usuario;

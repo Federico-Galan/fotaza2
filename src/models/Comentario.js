@@ -52,7 +52,13 @@ const Comentario = sequelize.define('Comentario', {
     }
 }, {
     tableName: 'comentarios',
-    timestamps: false
+    timestamps: false,
+    indexes: [
+        {
+            name: 'idx_comentarios_imagen_activo',
+            fields: ['imagen_id', 'activo']
+        }
+    ]
 });
 
 module.exports = Comentario;

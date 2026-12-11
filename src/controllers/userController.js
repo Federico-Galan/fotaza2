@@ -2,36 +2,49 @@ const { Usuario, Publicacion, Imagen, Seguidor, sequelize } = require('../models
 const { Notificacion } = require('../models');
 const { Op } = require('sequelize');
 const { uploadFile } = require('../services/supabaseStorage');
+const { getPagination, buildPaginationMeta, buildPageUrl } = require('../utils/pagination');
 
-// Listar todos los usuarios
+// Listar todos los usuarios (paginado de a 8)
 const listUsers = async (req, res) => {
     try {
+        const { page, limit } = getPagination(req.query.page, 8);
+        const totalItems = await Usuario.count({ where: { activo: true } });
+        const paginacion = buildPaginationMeta(totalItems, page, limit);
+        const effectiveOffset = (paginacion.currentPage - 1) * limit;
+
         const usuarios = await Usuario.findAll({
             where: { activo: true },
             attributes: ['id', 'nombre', 'email', 'avatar', 'rol', 'created_at'],
-            order: [['nombre', 'ASC']]
+            order: [['nombre', 'ASC']],
+            limit,
+            offset: effectiveOffset
         });
 
-        const [seguidoresRows, publicacionesRows, misSeguidosRows] = await Promise.all([
-            Seguidor.findAll({
-                attributes: ['seguido_id', [sequelize.fn('COUNT', sequelize.col('seguidor_id')), 'total']],
-                group: ['seguido_id'],
-                raw: true
-            }),
-            Publicacion.findAll({
-                where: { activa: true },
-                attributes: ['usuario_id', [sequelize.fn('COUNT', sequelize.col('id')), 'total']],
-                group: ['usuario_id'],
-                raw: true
-            }),
-            req.session.userId
-                ? Seguidor.findAll({
-                    where: { seguidor_id: req.session.userId },
-                    attributes: ['seguido_id'],
+        const userIds = usuarios.map(u => u.id);
+
+        const [seguidoresRows, publicacionesRows, misSeguidosRows] = userIds.length > 0
+            ? await Promise.all([
+                Seguidor.findAll({
+                    where: { seguido_id: { [Op.in]: userIds } },
+                    attributes: ['seguido_id', [sequelize.fn('COUNT', sequelize.col('seguidor_id')), 'total']],
+                    group: ['seguido_id'],
                     raw: true
-                })
-                : Promise.resolve([])
-        ]);
+                }),
+                Publicacion.findAll({
+                    where: { usuario_id: { [Op.in]: userIds }, activa: true },
+                    attributes: ['usuario_id', [sequelize.fn('COUNT', sequelize.col('id')), 'total']],
+                    group: ['usuario_id'],
+                    raw: true
+                }),
+                req.session.userId
+                    ? Seguidor.findAll({
+                        where: { seguidor_id: req.session.userId, seguido_id: { [Op.in]: userIds } },
+                        attributes: ['seguido_id'],
+                        raw: true
+                    })
+                    : Promise.resolve([])
+            ])
+            : [[], [], []];
 
         const seguidoresMap = new Map(seguidoresRows.map(r => [r.seguido_id, parseInt(r.total, 10) || 0]));
         const publicacionesMap = new Map(publicacionesRows.map(r => [r.usuario_id, parseInt(r.total, 10) || 0]));
@@ -47,6 +60,10 @@ const listUsers = async (req, res) => {
         res.render('users/list', {
             title: 'Explorar Usuarios',
             usuarios: usuariosConStats,
+            paginacion,
+            paginacionBaseUrl: '/users',
+            paginacionQuery: {},
+            buildPageUrl,
             user: req.session.userId ? {
                 id: req.session.userId,
                 nombre: req.session.userNombre,

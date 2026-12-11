@@ -2,6 +2,7 @@ const { Publicacion, Imagen, Etiqueta, Usuario, Comentario, Valoracion, Denuncia
 const { sequelize } = require('../models');
 const sharp = require('sharp');
 const { uploadFile, deleteFile } = require('../services/supabaseStorage');
+const { getPagination, buildPaginationMeta, buildPageUrl } = require('../utils/pagination');
 
 const escapeXml = (unsafe = '') =>
     String(unsafe)
@@ -304,21 +305,34 @@ const viewPost = async (req, res) => {
     }
 };
 
-// Listar publicaciones del usuario
+// Listar publicaciones del usuario (paginado de a 8)
 const myPosts = async (req, res) => {
     try {
+        const { page, limit } = getPagination(req.query.page, 8);
+        const totalItems = await Publicacion.count({
+            where: { usuario_id: req.session.userId }
+        });
+        const paginacion = buildPaginationMeta(totalItems, page, limit);
+        const effectiveOffset = (paginacion.currentPage - 1) * limit;
+
         const posts = await Publicacion.findAll({
             where: { usuario_id: req.session.userId },
             include: [
-                { model: Imagen, as: 'Imagens', limit: 1, required: false },
+                { model: Imagen, as: 'Imagens', separate: true, limit: 1, order: [['orden', 'ASC']] },
                 { model: Etiqueta, as: 'Etiqueta', required: false }
             ],
-            order: [['created_at', 'DESC']]
+            order: [['created_at', 'DESC']],
+            limit,
+            offset: effectiveOffset
         });
 
         res.render('posts/my-posts', {
             title: 'Mis Publicaciones',
             posts: posts.map(p => p.toJSON()),
+            paginacion,
+            paginacionBaseUrl: '/my-posts',
+            paginacionQuery: {},
+            buildPageUrl,
             user: {
                 id: req.session.userId,
                 nombre: req.session.userNombre,

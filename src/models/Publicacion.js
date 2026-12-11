@@ -45,7 +45,17 @@ const Publicacion = sequelize.define('Publicacion', {
     }
 }, {
     tableName: 'publicaciones',
-    timestamps: false
+    timestamps: false,
+    indexes: [
+        {
+            name: 'idx_publicaciones_activa_created_at',
+            fields: ['activa', 'created_at']
+        },
+        {
+            name: 'idx_publicaciones_usuario_created_at',
+            fields: ['usuario_id', 'created_at']
+        }
+    ]
 });
 
 module.exports = Publicacion;

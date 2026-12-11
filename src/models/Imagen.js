@@ -37,7 +37,13 @@ const Imagen = sequelize.define('Imagen', {
     }
 }, {
     tableName: 'imagenes',
-    timestamps: false
+    timestamps: false,
+    indexes: [
+        {
+            name: 'idx_imagenes_publicacion_id',
+            fields: ['publicacion_id']
+        }
+    ]
 });
 
 module.exports = Imagen;
