@@ -16,8 +16,11 @@ block content
           .card-body
             .row
               .col-md-4
-                if item.publicacion.Imagens && item.publicacion.Imagens[0]
-                  img.img-fluid.rounded(src=item.publicacion.Imagens[0].url)
+                - const imgPreview = (item.publicacion.Imagens && item.publicacion.Imagens[0]) ? item.publicacion.Imagens[0].url : (item.denuncias[0] && item.denuncias[0].Imagen ? item.denuncias[0].Imagen.url : null)
+                if imgPreview
+                  a(href=`/posts/${item.publicacion.id}` target="_blank")
+                    img.img-fluid.rounded(src=imgPreview alt=item.publicacion.titulo)
+                a.btn.btn-sm.btn-outline-dark.w-100.mt-2(href=`/posts/${item.publicacion.id}` target="_blank") 🔎 Ver publicación
               .col-md-8
                 h5 Denuncias:
                 each denuncia in item.denuncias

@@ -108,18 +108,11 @@ const viewImage = async (req, res) => {
             ]
         });
         
-        if (!imagen) {
+        if (!imagen || !imagen.Publicacion || !imagen.Publicacion.activa) {
             return res.status(404).render('404', { title: 'Imagen no encontrada' });
         }
-        
-        res.render('gallery/image-detail', {
-            title: 'Detalle de imagen',
-            imagen: imagen.toJSON(),
-            user: req.session.userId ? {
-                id: req.session.userId,
-                nombre: req.session.userNombre
-            } : null
-        });
+
+        return res.redirect(`/posts/${imagen.publicacion_id}`);
     } catch (error) {
         console.error(error);
         res.status(500).send('Error al cargar la imagen');

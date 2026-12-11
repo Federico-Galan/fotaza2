@@ -4,35 +4,19 @@ const userController = require('../controllers/userController');
 const { isAuthenticated } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 
-// Configurar upload de avatares
-const avatarDir = path.join(__dirname, '../../public/uploads/avatars');
-if (!fs.existsSync(avatarDir)) {
-    fs.mkdirSync(avatarDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, avatarDir);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, 'avatar_' + req.session.userId + '_' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
-
-const uploadAvatar = multer({ 
-    storage: storage,
-    limits: { fileSize: 2 * 1024 * 1024 }, 
+// Almacenar en memoria para compatibilidad con Vercel y Supabase Storage
+const uploadAvatar = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 2 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
-        const allowed = /jpeg|jpg|png|gif/;
+        const allowed = /jpeg|jpg|png|gif|webp/;
         const ext = allowed.test(path.extname(file.originalname).toLowerCase());
         const mimetype = allowed.test(file.mimetype);
         if (ext && mimetype) {
             cb(null, true);
         } else {
-            cb(new Error('Solo imágenes (jpeg, jpg, png, gif)'));
+            cb(new Error('Solo imágenes (jpeg, jpg, png, gif, webp)'));
         }
     }
 });

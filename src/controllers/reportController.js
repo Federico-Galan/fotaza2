@@ -1,4 +1,4 @@
-const { DenunciaImagen, Imagen, Publicacion, Usuario, Denuncia } = require('../models');
+const { DenunciaImagen, Imagen, Publicacion, Usuario, Denuncia, Notificacion } = require('../models');
 const { sequelize } = require('../models');
 
 // Denunciar una imagen
@@ -67,11 +67,25 @@ const reportImage = async (req, res) => {
             }
         });
               
-        // Si tiene 3 o más denuncias, marcar la publicación para revisión
-        if (cantidadDenuncias >= 3) {
-            
-            // TODO: Crear una notificación para los validadores
-            
+        // Si alcanza 3 denuncias pendientes, notificar a validadores y administradores
+        if (cantidadDenuncias === 3) {
+            try {
+                const moderadores = await Usuario.findAll({
+                    where: { rol: ['validador', 'admin'], activo: true },
+                    attributes: ['id']
+                });
+                for (const mod of moderadores) {
+                    await Notificacion.create({
+                        usuario_id: mod.id,
+                        tipo: 'denuncia_imagen',
+                        usuario_origen_id: usuarioId,
+                        referencia_id: imagen.publicacion_id,
+                        leida: false
+                    });
+                }
+            } catch (notifError) {
+                console.error('Error al notificar validadores:', notifError.message);
+            }
         }
         
         res.json({
@@ -117,7 +131,10 @@ const getPendingReports = async (req, res) => {
                         { 
                             model: Publicacion,
                             as: 'Publicacion',
-                            include: [{ model: Usuario, as: 'Usuario', attributes: ['id', 'nombre', 'email'] }]
+                            include: [
+                                { model: Usuario, as: 'Usuario', attributes: ['id', 'nombre', 'email'] },
+                                { model: Imagen, as: 'Imagens' }
+                            ]
                         }
                     ]
                 },
@@ -204,10 +221,12 @@ const approveReport = async (req, res) => {
         
         // Cambiar estado de todas las denuncias relacionadas a "aprobada"
         const imagenesIds = publicacion.Imagens.map(img => img.id);
-        await DenunciaImagen.update(
-            { estado: 'aprobada' },
-            { where: { imagen_id: imagenesIds } }
-        );
+        if (imagenesIds.length > 0) {
+            await DenunciaImagen.update(
+                { estado: 'aprobada' },
+                { where: { imagen_id: imagenesIds } }
+            );
+        }
         
         res.json({
             success: true,
@@ -250,10 +269,12 @@ const rejectReports = async (req, res) => {
         
         // Cambiar estado de todas las denuncias relacionadas a "rechazada"
         const imagenesIds = publicacion.Imagens.map(img => img.id);
-        await DenunciaImagen.update(
-            { estado: 'rechazada' },
-            { where: { imagen_id: imagenesIds } }
-        );
+        if (imagenesIds.length > 0) {
+            await DenunciaImagen.update(
+                { estado: 'rechazada' },
+                { where: { imagen_id: imagenesIds } }
+            );
+        }
         
         res.json({
             success: true,

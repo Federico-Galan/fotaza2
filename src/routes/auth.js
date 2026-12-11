@@ -10,26 +10,12 @@ const {
 const { isGuest, isAuthenticated } = require('../middleware/auth');
 
 // Mostrar formularios
-router.get('/register', isGuest, (req, res) => {
-    res.render('auth/register', { 
-        title: 'Registro',
-        error: req.query.error,
-        success: req.query.success,
-        user: null  // Usuario no logueado en registro
-    });
-});
-
-router.get('/login', isGuest, (req, res) => {
-    res.render('auth/login', { 
-        title: 'Iniciar Sesión',
-        error: req.query.error,
-        user: null  // Usuario no logueado en login
-    });
-});
+router.get('/register', isGuest, showRegister);
+router.get('/login', isGuest, showLogin);
 
 // Procesar formularios
-router.post('/register', register);
-router.post('/login', login);
+router.post('/register', isGuest, register);
+router.post('/login', isGuest, login);
 
 // Cerrar sesión
 router.get('/logout', isAuthenticated, logout);

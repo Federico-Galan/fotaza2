@@ -1,7 +1,43 @@
-const { Publicacion, Imagen, Etiqueta, Usuario } = require('../models');
+const { Publicacion, Imagen, Etiqueta, Usuario, Comentario, Valoracion, DenunciaImagen, DenunciaComentario, Denuncia, Interesado, PublicacionEtiqueta, ColeccionPublicacion } = require('../models');
 const { sequelize } = require('../models');
 const sharp = require('sharp');
 const { uploadFile, deleteFile } = require('../services/supabaseStorage');
+
+const escapeXml = (unsafe = '') =>
+    String(unsafe)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+const deleteImagesDependencies = async (imagenIds, transaction) => {
+    if (!imagenIds || imagenIds.length === 0) return;
+
+    const comentarios = await Comentario.findAll({
+        where: { imagen_id: imagenIds },
+        attributes: ['id'],
+        transaction
+    });
+    const comentarioIds = comentarios.map(c => c.id);
+
+    if (comentarioIds.length > 0) {
+        await DenunciaComentario.destroy({
+            where: { comentario_id: comentarioIds },
+            transaction
+        });
+    }
+
+    await Comentario.destroy({ where: { imagen_id: imagenIds }, transaction });
+    await Valoracion.destroy({ where: { imagen_id: imagenIds }, transaction });
+    await DenunciaImagen.destroy({ where: { imagen_id: imagenIds }, transaction });
+    await Denuncia.destroy({ where: { imagen_id: imagenIds }, transaction });
+    await Interesado.destroy({ where: { imagen_id: imagenIds }, transaction });
+    await sequelize.query(
+        'DELETE FROM intereses WHERE imagen_id = ANY($1::int[])',
+        { bind: [imagenIds], transaction }
+    ).catch(() => {});
+};
 
 const getStoragePathFromUrl = (url) => {
     if (!url || !url.includes('/storage/v1/object/public/')) return null;
@@ -29,6 +65,7 @@ const showCreateForm = (req, res) => {
 // Función auxiliar para aplicar marca de agua desde buffer
 const applyWatermarkToBuffer = async (imageBuffer, watermarkText, width, height) => {
     const fontSize = Math.max(20, Math.min(60, Math.floor(width * 0.05)));
+    const safeText = escapeXml(watermarkText.trim());
 
     const svgWatermark = `
         <svg width="${width}" height="${height}">
@@ -46,17 +83,74 @@ const applyWatermarkToBuffer = async (imageBuffer, watermarkText, width, height)
                   font-weight="bold"
                   filter="url(#shadow)"
                   transform="rotate(-25, ${width/2}, ${height/2})">
-                ${watermarkText}
+                ${safeText}
             </text>
         </svg>
     `;
 
     return sharp(imageBuffer)
         .composite([{ input: Buffer.from(svgWatermark), top: 0, left: 0 }])
+        .jpeg({ quality: 85 })
         .toBuffer();
 };
 
+const processAndUploadImage = async (file, userId, licencia, marcaAguaTexto) => {
+    // Obtener dimensiones reales DESPUÉS del resize para evitar que el SVG exceda al buffer
+    const { data: optimizedBuffer, info } = await sharp(file.buffer)
+        .rotate()
+        .resize(1920, 1080, {
+            fit: 'inside',
+            withoutEnlargement: true
+        })
+        .jpeg({ quality: 85 })
+        .toBuffer({ resolveWithObject: true });
 
+    let finalBuffer = optimizedBuffer;
+    let watermarkText = null;
+
+    if (licencia === 'copyright' && marcaAguaTexto && marcaAguaTexto.trim()) {
+        finalBuffer = await applyWatermarkToBuffer(
+            optimizedBuffer,
+            marcaAguaTexto,
+            info.width,
+            info.height
+        );
+        watermarkText = marcaAguaTexto.trim();
+    }
+
+    const result = await uploadFile({
+        buffer: finalBuffer,
+        mimetype: 'image/jpeg',
+        userId,
+        folder: 'posts'
+    });
+
+    return { url: result.url, watermarkText };
+};
+
+
+
+const parseTags = (etiquetas = '') => [
+    ...new Set(
+        String(etiquetas)
+            .split(',')
+            .map(e => e.trim().toLowerCase())
+            .filter(Boolean)
+    )
+];
+
+const syncPostTags = async (publicacion, etiquetasArray, { replace = false } = {}) => {
+    if (replace) {
+        await publicacion.setEtiqueta([]);
+    }
+    for (const nombre of etiquetasArray) {
+        let etiqueta = await Etiqueta.findOne({ where: { nombre } });
+        if (!etiqueta) {
+            etiqueta = await Etiqueta.create({ nombre });
+        }
+        await publicacion.addEtiqueta(etiqueta);
+    }
+};
 
 // Crear nueva publicación — VERSIÓN SUPABASE
 const createPost = async (req, res) => {
@@ -69,8 +163,9 @@ const createPost = async (req, res) => {
             return res.redirect('/posts/create?error=Título y al menos una imagen son obligatorios');
         }
 
-        if (!etiquetas || etiquetas.length === 0) {
-            return res.redirect('/posts/create?error=Debes agregar al menos una etiqueta');
+        const etiquetasArray = parseTags(etiquetas);
+        if (etiquetasArray.length === 0) {
+            return res.redirect('/posts/create?error=Debes agregar al menos una etiqueta válida');
         }
 
         if (files.length > 10) {
@@ -94,42 +189,17 @@ const createPost = async (req, res) => {
             const file = files[i];
 
             try {
-                // 1. Optimizar imagen desde buffer
-                const metadata = await sharp(file.buffer).metadata();
-                const optimizedBuffer = await sharp(file.buffer)
-                    .resize(1920, 1080, {
-                        fit: 'inside',
-                        withoutEnlargement: true
-                    })
-                    .jpeg({ quality: 85 })
-                    .toBuffer();
+                const { url, watermarkText } = await processAndUploadImage(
+                    file,
+                    req.session.userId,
+                    licencia,
+                    marca_agua_texto
+                );
 
-                let finalBuffer = optimizedBuffer;
-                let watermarkText = null;
-
-                // 2. Aplicar marca de agua si corresponde
-                if (licencia === 'copyright' && marca_agua_texto && marca_agua_texto.trim()) {
-                    finalBuffer = await applyWatermarkToBuffer(
-                        optimizedBuffer,
-                        marca_agua_texto,
-                        metadata.width,
-                        metadata.height
-                    );
-                    watermarkText = marca_agua_texto;
-                }
-
-                // 3. Subir a Supabase Storage
-                const result = await uploadFile({
-                    buffer: finalBuffer,
-                    mimetype: 'image/jpeg',
-                    userId: req.session.userId,
-                    folder: 'posts'
-                });
-
-                // 4. Guardar en BD con URL de Supabase
+                // Guardar en BD con URL de Supabase
                 await Imagen.create({
                     publicacion_id: publicacion.id,
-                    url: result.url,
+                    url,
                     licencia: licencia,
                     marca_agua_texto: watermarkText,
                     orden: i
@@ -163,14 +233,7 @@ const createPost = async (req, res) => {
         }
 
         // Procesar etiquetas
-        const etiquetasArray = etiquetas.split(',').map(e => e.trim().toLowerCase());
-        for (const nombre of etiquetasArray) {
-            let etiqueta = await Etiqueta.findOne({ where: { nombre } });
-            if (!etiqueta) {
-                etiqueta = await Etiqueta.create({ nombre });
-            }
-            await publicacion.addEtiqueta(etiqueta);
-        }
+        await syncPostTags(publicacion, etiquetasArray);
 
         if (erroresImagenes.length > 0) {
             return res.redirect(`/posts/${publicacion.id}?warning=Algunas imágenes no se procesaron correctamente: ${erroresImagenes.join(', ')}`);
@@ -213,7 +276,8 @@ const viewPost = async (req, res) => {
             ]
         });
 
-        if (!post) {
+        const esModerador = req.session.userRole === 'validador' || req.session.userRole === 'admin';
+        if (!post || (!post.activa && !esModerador)) {
             return res.status(404).render('404', {
                 title: 'No encontrado',
                 user: req.session.userId ? {
@@ -288,7 +352,8 @@ const showEditForm = async (req, res) => {
             ]
         });
 
-        if (!post) {
+        const esModerador = req.session.userRole === 'validador' || req.session.userRole === 'admin';
+        if (!post || (!post.activa && !esModerador)) {
             return res.status(404).render('404', {
                 title: 'No encontrado',
                 user: req.session.userId ? {
@@ -350,14 +415,9 @@ const updatePost = async (req, res) => {
         });
 
         // Actualizar etiquetas
-        if (etiquetas && etiquetas.trim()) {
-            await post.setEtiqueta([]);
-            const etiquetasArray = etiquetas.split(',').map(e => e.trim().toLowerCase());
-            for (const nombre of etiquetasArray) {
-                let etiqueta = await Etiqueta.findOne({ where: { nombre } });
-                if (!etiqueta) etiqueta = await Etiqueta.create({ nombre });
-                await post.addEtiqueta(etiqueta);
-            }
+        const etiquetasArray = parseTags(etiquetas);
+        if (etiquetasArray.length > 0) {
+            await syncPostTags(post, etiquetasArray, { replace: true });
         }
 
         res.redirect(`/posts/${postId}?success=Publicación actualizada correctamente`);
@@ -369,10 +429,12 @@ const updatePost = async (req, res) => {
 
 // Eliminar publicación
 const deletePost = async (req, res) => {
+    const isAjax = req.method === 'DELETE' || req.headers['x-requested-with'] === 'XMLHttpRequest';
     try {
         const id = req.params.id;
         const postId = parseInt(id);
         if (isNaN(postId) || postId <= 0) {
+            if (isAjax) return res.status(404).json({ error: 'Publicación no encontrada' });
             return res.status(404).render('404', {
                 title: 'No encontrado',
                 user: req.session.userId ? {
@@ -391,27 +453,35 @@ const deletePost = async (req, res) => {
             return res.status(403).json({ error: 'No tienes permiso' });
         }
 
-        // Eliminar imágenes de Supabase Storage
-        if (post.Imagens && post.Imagens.length > 0) {
-            for (const imagen of post.Imagens) {
-                const storagePath = getStoragePathFromUrl(imagen.url);
-                if (storagePath) {
-                    await deleteFile(storagePath).catch(err =>
-                        console.error('Error al eliminar de Supabase:', err)
-                    );
-                }
+        const storagePaths = (post.Imagens || [])
+            .map(imagen => getStoragePathFromUrl(imagen.url))
+            .filter(Boolean);
+
+        await sequelize.transaction(async (t) => {
+            const imagenIds = (post.Imagens || []).map(imagen => imagen.id);
+            await deleteImagesDependencies(imagenIds, t);
+            if (imagenIds.length > 0) {
+                await Imagen.destroy({ where: { id: imagenIds }, transaction: t });
             }
+            await PublicacionEtiqueta.destroy({ where: { publicacion_id: post.id }, transaction: t });
+            await ColeccionPublicacion.destroy({ where: { publicacion_id: post.id }, transaction: t });
+            await post.destroy({ transaction: t });
+        });
+
+        // Eliminar imágenes de Supabase Storage luego de confirmar la transacción en BD
+        for (const storagePath of storagePaths) {
+            await deleteFile(storagePath).catch(err =>
+                console.error('Error al eliminar de Supabase:', err)
+            );
         }
 
-        await post.destroy();
-
-        if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+        if (isAjax) {
             return res.json({ success: true, message: 'Publicación eliminada' });
         }
         res.redirect('/my-posts?success=Publicación eliminada correctamente');
     } catch (error) {
         console.error('Error en deletePost:', error);
-        if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+        if (isAjax) {
             return res.status(500).json({ error: 'Error al eliminar la publicación' });
         }
         res.redirect('/my-posts?error=Error al eliminar la publicación');
@@ -431,15 +501,28 @@ const deleteImage = async (req, res) => {
             return res.status(403).json({ error: 'No tienes permiso' });
         }
 
-        // Eliminar de Supabase Storage
+        const totalImagenes = await Imagen.count({ where: { publicacion_id: imagen.publicacion_id } });
+        if (totalImagenes <= 1) {
+            return res.status(400).json({
+                success: false,
+                error: 'Una publicación debe tener al menos una imagen. Si deseas, elimina la publicación completa.'
+            });
+        }
+
         const storagePath = getStoragePathFromUrl(imagen.url);
+
+        await sequelize.transaction(async (t) => {
+            await deleteImagesDependencies([imagen.id], t);
+            await imagen.destroy({ transaction: t });
+        });
+
+        // Eliminar de Supabase Storage
         if (storagePath) {
             await deleteFile(storagePath).catch(err =>
                 console.error('Error al eliminar de Supabase:', err)
             );
         }
 
-        await imagen.destroy();
         res.json({ success: true, message: 'Imagen eliminada' });
     } catch (error) {
         console.error('Error en deleteImage:', error);
@@ -458,37 +541,26 @@ const addImages = async (req, res) => {
         if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
         if (post.usuario_id !== req.session.userId) return res.status(403).json({ error: 'No tienes permiso' });
 
+        if (!files || files.length === 0) {
+            return res.redirect(`/posts/${postId}/edit?error=Debes seleccionar al menos una imagen`);
+        }
+
         const imagenesActuales = await Imagen.count({ where: { publicacion_id: postId } });
+        if (imagenesActuales + files.length > 10) {
+            return res.redirect(`/posts/${postId}/edit?error=${encodeURIComponent(`Máximo 10 imágenes por publicación (actualmente tienes ${imagenesActuales})`)}`);
+        }
 
         for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-
-            const metadata = await sharp(file.buffer).metadata();
-            const optimizedBuffer = await sharp(file.buffer)
-                .resize(1920, 1080, { fit: 'inside', withoutEnlargement: true })
-                .jpeg({ quality: 85 })
-                .toBuffer();
-
-            let finalBuffer = optimizedBuffer;
-            let watermarkText = null;
-
-            if (licencia === 'copyright' && marca_agua_texto && marca_agua_texto.trim()) {
-                finalBuffer = await applyWatermarkToBuffer(
-                    optimizedBuffer, marca_agua_texto, metadata.width, metadata.height
-                );
-                watermarkText = marca_agua_texto;
-            }
-
-            const result = await uploadFile({
-                buffer: finalBuffer,
-                mimetype: 'image/jpeg',
-                userId: req.session.userId,
-                folder: 'posts'
-            });
+            const { url, watermarkText } = await processAndUploadImage(
+                files[i],
+                req.session.userId,
+                licencia,
+                marca_agua_texto
+            );
 
             await Imagen.create({
                 publicacion_id: postId,
-                url: result.url,
+                url,
                 licencia: licencia,
                 marca_agua_texto: watermarkText,
                 orden: imagenesActuales + i

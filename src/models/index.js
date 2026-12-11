@@ -21,32 +21,32 @@ Usuario.hasMany(Publicacion, { foreignKey: 'usuario_id' });
 Publicacion.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 
 // Publicacion - Imagen
-Publicacion.hasMany(Imagen, { foreignKey: 'publicacion_id' });
-Imagen.belongsTo(Publicacion, { foreignKey: 'publicacion_id' });
+Publicacion.hasMany(Imagen, { foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
+Imagen.belongsTo(Publicacion, { foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
 
 // Usuario - Comentario
 Usuario.hasMany(Comentario, { foreignKey: 'usuario_id' });
 Comentario.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 
 // Imagen - Comentario
-Imagen.hasMany(Comentario, { foreignKey: 'imagen_id' });
-Comentario.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+Imagen.hasMany(Comentario, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
+Comentario.belongsTo(Imagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 
 // Imagen - Valoracion
-Imagen.hasMany(Valoracion, { foreignKey: 'imagen_id' });
-Valoracion.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+Imagen.hasMany(Valoracion, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
+Valoracion.belongsTo(Imagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 Usuario.hasMany(Valoracion, { foreignKey: 'usuario_id' });
 Valoracion.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 
 // Imagen - Denuncia
-Imagen.hasMany(Denuncia, { foreignKey: 'imagen_id' });
-Denuncia.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+Imagen.hasMany(Denuncia, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
+Denuncia.belongsTo(Imagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 Usuario.hasMany(Denuncia, { foreignKey: 'usuario_id' });
 Denuncia.belongsTo(Usuario, { foreignKey: 'usuario_id' });
 
 // Publicacion - Etiqueta (muchos a muchos)
-Publicacion.belongsToMany(Etiqueta, { through: PublicacionEtiqueta, foreignKey: 'publicacion_id' });
-Etiqueta.belongsToMany(Publicacion, { through: PublicacionEtiqueta, foreignKey: 'etiqueta_id' });
+Publicacion.belongsToMany(Etiqueta, { through: PublicacionEtiqueta, foreignKey: 'publicacion_id', onDelete: 'CASCADE' });
+Etiqueta.belongsToMany(Publicacion, { through: PublicacionEtiqueta, foreignKey: 'etiqueta_id', onDelete: 'CASCADE' });
 
 // Seguidor (auto-relación Usuario)
 Usuario.belongsToMany(Usuario, { 
@@ -75,19 +75,19 @@ Coleccion.belongsToMany(Publicacion, { through: ColeccionPublicacion, foreignKey
 Publicacion.belongsToMany(Coleccion, { through: ColeccionPublicacion, foreignKey: 'publicacion_id' });
 
 // Relaciones de DenunciaComentario
-DenunciaComentario.belongsTo(Comentario, { foreignKey: 'comentario_id' });
+DenunciaComentario.belongsTo(Comentario, { foreignKey: 'comentario_id', onDelete: 'CASCADE' });
 DenunciaComentario.belongsTo(Usuario, { foreignKey: 'usuario_id' });
-Comentario.hasMany(DenunciaComentario, { foreignKey: 'comentario_id' });
+Comentario.hasMany(DenunciaComentario, { foreignKey: 'comentario_id', onDelete: 'CASCADE' });
 Usuario.hasMany(DenunciaComentario, { foreignKey: 'usuario_id' });
 
 // Relaciones de DenunciaImagen
-DenunciaImagen.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+DenunciaImagen.belongsTo(Imagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 DenunciaImagen.belongsTo(Usuario, { foreignKey: 'usuario_id' });
-Imagen.hasMany(DenunciaImagen, { foreignKey: 'imagen_id' });
+Imagen.hasMany(DenunciaImagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 
 // Relaciones de Interesado
-Imagen.hasMany(Interesado, { foreignKey: 'imagen_id' });
-Interesado.belongsTo(Imagen, { foreignKey: 'imagen_id' });
+Imagen.hasMany(Interesado, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
+Interesado.belongsTo(Imagen, { foreignKey: 'imagen_id', onDelete: 'CASCADE' });
 Usuario.hasMany(Interesado, { foreignKey: 'usuario_interesado_id' });
 Interesado.belongsTo(Usuario, { foreignKey: 'usuario_interesado_id', as: 'usuario_interesado' });
 

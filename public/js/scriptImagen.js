@@ -335,7 +335,10 @@ if (deletePostBtn) {
   deletePostBtn.addEventListener('click', async () => {
     if (!confirm('¿Eliminar esta publicación permanentemente?')) return;
     try {
-      const response = await fetch(`/posts/${postId}/delete`, { method: 'DELETE' });
+      const response = await fetch(`/posts/${postId}/delete`, {
+        method: 'DELETE',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
       const data = await response.json();
       if (data.success) {
         window.location.href = '/my-posts';

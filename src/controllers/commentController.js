@@ -97,15 +97,6 @@ const createComment = async (req, res) => {
             ]
         });
         
-        if (imagen.Publicacion.usuario_id !== usuarioId) {
-            await Notificacion.create({
-                usuario_id: imagen.Publicacion.usuario_id,
-                tipo: 'comentario',
-                usuario_origen_id: usuarioId,
-                referencia_id: comentario.id
-            });
-        }
-        
         res.json({ 
             success: true, 
             comentario: comentarioConUsuario,

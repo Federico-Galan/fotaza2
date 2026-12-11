@@ -2,6 +2,7 @@ const { Interesado, Imagen, Publicacion, Usuario, Notificacion } = require('../m
 const { sequelize } = require('../models');
 const path = require('path');
 const fs = require('fs');
+const { uploadFile } = require('../services/supabaseStorage');
 
 // Expresar interés en una imagen
 const expressInterest = async (req, res) => {
@@ -249,6 +250,7 @@ const markAsRead = async (req, res) => {
 
 // Subir versión sin marca de agua
 const uploadWatermarkFree = async (req, res) => {
+    const isAjax = req.headers['x-requested-with'] === 'XMLHttpRequest';
     try {
         const interesId = req.params.id;
         const usuarioId = req.session.userId;
@@ -279,8 +281,13 @@ const uploadWatermarkFree = async (req, res) => {
             });
         }
         
-        // Guardar URL de la versión sin marca
-        const urlSinMarca = `/uploads/watermark-free/${req.file.filename}`;
+        // Subir versión sin marca a Supabase Storage
+        const { url: urlSinMarca } = await uploadFile({
+            buffer: req.file.buffer,
+            mimetype: req.file.mimetype,
+            userId: usuarioId,
+            folder: 'watermark-free'
+        });
         
         await sequelize.query(`
             UPDATE interesados 
@@ -290,18 +297,24 @@ const uploadWatermarkFree = async (req, res) => {
             bind: [urlSinMarca, interesId]
         });
         
-        res.json({
-            success: true,
-            message: 'Versión sin marca de agua subida correctamente',
-            url: urlSinMarca
-        });
+        if (isAjax) {
+            return res.json({
+                success: true,
+                message: 'Versión sin marca de agua subida correctamente',
+                url: urlSinMarca
+            });
+        }
+        return res.redirect('/my-interests');
         
     } catch (error) {
         console.error('Error en uploadWatermarkFree:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Error al subir la imagen'
-        });
+        if (isAjax) {
+            return res.status(500).json({
+                success: false,
+                error: 'Error al subir la imagen'
+            });
+        }
+        return res.status(500).send('Error al subir la imagen');
     }
 };
 
@@ -353,6 +366,22 @@ const downloadWatermarkFree = async (req, res) => {
                 success: false,
                 error: 'Versión sin marca no disponible aún'
             });
+        }
+
+        // Si está alojada en Supabase Storage (URL pública), descargar y enviar como adjunto
+        if (interes.url_sin_marca.startsWith('http://') || interes.url_sin_marca.startsWith('https://')) {
+            const fileResp = await fetch(interes.url_sin_marca);
+            if (!fileResp.ok) {
+                return res.status(404).json({
+                    success: false,
+                    error: 'Archivo no encontrado en el almacenamiento'
+                });
+            }
+            const arrayBuffer = await fileResp.arrayBuffer();
+            const filename = path.basename(new URL(interes.url_sin_marca).pathname);
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            res.setHeader('Content-Type', fileResp.headers.get('content-type') || 'application/octet-stream');
+            return res.send(Buffer.from(arrayBuffer));
         }
         
         const filePath = path.join(__dirname, '../../public', interes.url_sin_marca);

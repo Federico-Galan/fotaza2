@@ -4,27 +4,11 @@ const interestController = require('../controllers/interestController');
 const { isAuthenticated } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 
-// Configurar directorio para versiones sin marca de agua
-const watermarkFreeDir = path.join(__dirname, '../../public/uploads/watermark-free');
-if (!fs.existsSync(watermarkFreeDir)) {
-    fs.mkdirSync(watermarkFreeDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, watermarkFreeDir);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, 'wf_' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
-
+// Almacenar en memoria para compatibilidad con Vercel y Supabase Storage
 const upload = multer({
-    storage: storage,
-    limits: { fileSize: 10 * 1024 * 1024 }, 
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         const allowed = /jpeg|jpg|png|gif|webp/;
         const ext = allowed.test(path.extname(file.originalname).toLowerCase());

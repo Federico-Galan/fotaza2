@@ -43,11 +43,27 @@ app.use(interestsRoutes);
 app.use((req, res) => {
     res.status(404).render("404", { 
         title: "404 - Página no encontrada",
-        user: req.session.userId ? {
+        user: req.session && req.session.userId ? {
             id: req.session.userId,
             nombre: req.session.userNombre
         } : null
     });
+});
+
+app.use((err, req, res, next) => {
+    console.error("Error en petición:", err);
+    if (err.name === "MulterError" || (err.message && /Solo (se permiten )?imágenes/i.test(err.message))) {
+        const message = err.code === "LIMIT_FILE_SIZE"
+            ? "El archivo supera el tamaño máximo permitido"
+            : err.message;
+        if (req.path.startsWith("/api/") || req.headers["x-requested-with"] === "XMLHttpRequest") {
+            return res.status(400).json({ success: false, error: message });
+        }
+        if (req.path === "/posts/create") return res.redirect(`/posts/create?error=${encodeURIComponent(message)}`);
+        if (req.path === "/profile/edit") return res.redirect(`/profile/edit?error=${encodeURIComponent(message)}`);
+        return res.status(400).send(message);
+    }
+    res.status(500).send("Error interno del servidor");
 });
 
 app.listen(port, () => {

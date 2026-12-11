@@ -1,7 +1,15 @@
+const wantsJson = (req) =>
+    req.path.startsWith('/api/') ||
+    req.headers['x-requested-with'] === 'XMLHttpRequest' ||
+    (req.headers.accept && req.headers.accept.includes('application/json'));
+
 // Verificar si el usuario está autenticado
 function isAuthenticated(req, res, next) {
     if (req.session && req.session.userId) {
         return next();
+    }
+    if (wantsJson(req)) {
+        return res.status(401).json({ success: false, error: 'Debes iniciar sesión' });
     }
     res.redirect('/login?error=Debes iniciar sesión');
 }
@@ -16,8 +24,11 @@ function isGuest(req, res, next) {
 
 // Verificar si el usuario tiene rol de validador
 function isValidator(req, res, next) {
-    if (req.session && req.session.userRole === 'validador' || req.session.userRole === 'admin') {
+    if (req.session && (req.session.userRole === 'validador' || req.session.userRole === 'admin')) {
         return next();
+    }
+    if (wantsJson(req)) {
+        return res.status(403).json({ success: false, error: 'No tienes permisos para acceder a esta función' });
     }
     res.status(403).send('No tienes permisos para acceder a esta página');
 }
@@ -26,6 +37,9 @@ function isValidator(req, res, next) {
 function isAdmin(req, res, next) {
     if (req.session && req.session.userRole === 'admin') {
         return next();
+    }
+    if (wantsJson(req)) {
+        return res.status(403).json({ success: false, error: 'No tienes permisos de administrador' });
     }
     res.status(403).send('No tienes permisos de administrador');
 }

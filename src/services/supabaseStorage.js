@@ -9,6 +9,13 @@ const requiredVariables = [
 const isConfigured = () => requiredVariables.every(v => Boolean(process.env[v]));
 
 const uploadFile = async ({ buffer, mimetype, userId, folder }) => {
+    if (!isConfigured()) {
+        throw new Error('Supabase Storage no está configurado: verifica SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SUPABASE_STORAGE_BUCKET');
+    }
+    if (!buffer) {
+        throw new Error('No se recibió el buffer del archivo');
+    }
+
     const extension = mimetype.split('/')[1] || 'jpg';
     const timestamp = Date.now();
     const random = Math.round(Math.random() * 1E9);

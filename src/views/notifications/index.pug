@@ -32,6 +32,8 @@ block content
                   - emoji = '👥'
                 else if notif.tipo === 'denuncia_comentario'
                   - emoji = '🚩'
+                else if notif.tipo === 'denuncia_imagen'
+                  - emoji = '🛡️'
                 span(style="font-size: 1.5rem;") #{emoji}
               
               .col
@@ -54,6 +56,8 @@ block content
                         | comenzó a seguirte
                       else if notif.tipo === 'denuncia_comentario'
                         | se denunció un comentario en tu publicación
+                      else if notif.tipo === 'denuncia_imagen'
+                        | reportó una publicación que requiere validación
                       else
                         | interactuó con tu contenido
                     
