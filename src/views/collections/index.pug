@@ -1,0 +1,94 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    .d-flex.flex-wrap.justify-content-between.align-items-center.mb-3
+      div
+        h1.mb-1 📁 Mis Colecciones y Favoritos
+        p.text-muted.mb-0 🔒 Privado: tus colecciones y favoritos solo pueden ser vistos por ti.
+
+    if error
+      .alert.alert-danger.alert-dismissible.fade.show
+        button.btn-close(type="button" data-bs-dismiss="alert")
+        | ❌ #{error}
+
+    if success
+      .alert.alert-success.alert-dismissible.fade.show
+        button.btn-close(type="button" data-bs-dismiss="alert")
+        | ✅ #{success}
+
+    // Formulario para crear nueva colección
+    .card.mb-4.shadow-sm
+      .card-header.bg-primary.text-white
+        h5.mb-0 ➕ Crear nueva colección
+      .card-body
+        form.row.g-2.align-items-center(method="POST" action="/collections")
+          .col-md-9
+            input.form-control(
+              type="text"
+              name="nombre"
+              maxlength="100"
+              placeholder='Ej: "Paisajes", "Ideas", "Inspiración"...'
+              required
+            )
+          .col-md-3
+            button.btn.btn-primary.w-100(type="submit") Crear colección
+
+    if colecciones && colecciones.length > 0
+      .row
+        each coleccion in colecciones
+          .col-md-6.col-lg-4.mb-4
+            .card.h-100.shadow-sm
+              if coleccion.coverUrl
+                a(href=`/collections/${coleccion.id}`)
+                  img.card-img-top(src=coleccion.coverUrl alt=coleccion.nombre style="height: 180px; object-fit: cover;")
+              else
+                a.text-decoration-none(href=`/collections/${coleccion.id}`)
+                  .card-img-top.bg-light.d-flex.align-items-center.justify-content-center(style="height: 180px")
+                    span.text-muted #{coleccion.esFavoritos ? '⭐' : '📁'} Sin publicaciones aún
+
+              .card-body
+                .d-flex.justify-content-between.align-items-center.mb-1
+                  h5.card-title.mb-0
+                    a.text-decoration-none.text-dark(href=`/collections/${coleccion.id}`)
+                      | #{coleccion.esFavoritos ? '⭐ ' : '📁 '}#{coleccion.nombre}
+                  span.badge.bg-secondary #{coleccion.totalPublicaciones}
+                small.text-muted Creada el #{new Date(coleccion.created_at).toLocaleDateString()}
+
+              .card-footer.bg-transparent.d-flex.gap-2
+                a.btn.btn-sm.btn-outline-primary.flex-grow-1(href=`/collections/${coleccion.id}`) Ver colección
+                button.btn.btn-sm.btn-outline-danger.delete-collection-btn(
+                  type="button"
+                  data-id=coleccion.id
+                  data-name=coleccion.nombre
+                ) 🗑️
+    else
+      .alert.alert-info.text-center.py-4
+        h4 Aún no tienes colecciones ni favoritos
+        p Crea una colección arriba o guarda cualquier publicación desde la galería.
+        a.btn.btn-primary(href="/gallery") Explorar galería
+
+block scripts
+  script.
+    document.querySelectorAll('.delete-collection-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        if (!confirm(`¿Eliminar la colección "${name}"? Las publicaciones originales no se borrarán.`)) return;
+
+        try {
+          const res = await fetch(`/collections/${id}`, {
+            method: 'DELETE',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error || 'Error al eliminar colección');
+          }
+        } catch (err) {
+          alert('Error al eliminar colección');
+        }
+      });
+    });

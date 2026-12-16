@@ -3,13 +3,33 @@ const pgSession = require('connect-pg-simple')(session);
 const { Pool } = require('pg');
 require('dotenv').config();
 
-const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
-});
+const getPool = () => {
+    if (process.env.DATABASE_URL) {
+        const dbUrl = new URL(process.env.DATABASE_URL);
+
+        return new Pool({
+            host: dbUrl.hostname,
+            port: Number.parseInt(dbUrl.port, 10) || 5432,
+            database: dbUrl.pathname.slice(1),
+            user: decodeURIComponent(dbUrl.username),
+            password: decodeURIComponent(dbUrl.password),
+            ssl: {
+                require: true,
+                rejectUnauthorized: false
+            }
+        });
+    }
+
+    return new Pool({
+        host: process.env.DB_HOST,
+        port: Number.parseInt(process.env.DB_PORT, 10) || 5432,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME
+    });
+};
+
+const pool = getPool();
 
 const sessionMiddleware = session({
     store: new pgSession({
@@ -21,9 +41,9 @@ const sessionMiddleware = session({
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false, // true en producción con HTTPS
+        secure: false,
         httpOnly: true,
-        maxAge:  24 * 60 * 60 * 1000 // funcionará como 1 día, Ejemplo de la teoria
+        maxAge: 24 * 60 * 60 * 1000
     }
 });
 

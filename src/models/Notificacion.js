@@ -47,7 +47,13 @@ const Notificacion = sequelize.define('Notificacion', {
     tableName: 'notificaciones',
     timestamps: true,
     createdAt: 'created_at',
-    updatedAt: 'updated_at'
+    updatedAt: 'updated_at',
+    indexes: [
+        {
+            name: 'idx_notificaciones_usuario_leida',
+            fields: ['usuario_id', 'leida', 'created_at']
+        }
+    ]
 });
 
 module.exports = Notificacion;

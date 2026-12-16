@@ -1,0 +1,97 @@
+extends ../layout.pug
+
+block content
+  .container.mt-4
+    .d-flex.justify-content-between.align-items-center.mb-4
+      div
+        h1.mb-1 🚩 Comentarios Denunciados
+        p.text-muted.mb-0 Revisa las denuncias recibidas en tus publicaciones y decide si eliminar o conservar el comentario.
+      a.btn.btn-outline-secondary(href="/my-posts") 📷 Mis Publicaciones
+
+    if comentarios && comentarios.length > 0
+      each comentario in comentarios
+        .card.mb-4.shadow-sm
+          .card-header.bg-light.d-flex.justify-content-between.align-items-center
+            div
+              strong Publicación: 
+              a.text-decoration-none(href=`/posts/${comentario.Imagen.Publicacion.id}`)= comentario.Imagen.Publicacion.titulo
+              span.badge.bg-danger.ms-2 #{comentario.DenunciaComentarios ? comentario.DenunciaComentarios.length : 0} denuncia(s)
+            small.text-muted Comentado el #{new Date(comentario.created_at).toLocaleString()}
+
+          .card-body
+            .row
+              .col-md-3.mb-3.mb-md-0
+                if comentario.Imagen && comentario.Imagen.url
+                  a(href=`/posts/${comentario.Imagen.Publicacion.id}`)
+                    img.img-fluid.rounded(src=comentario.Imagen.url alt=comentario.Imagen.Publicacion.titulo style="max-height: 160px; width: 100%; object-fit: cover;")
+              .col-md-9
+                .p-3.bg-light.rounded.mb-3
+                  .d-flex.justify-content-between.align-items-center.mb-1
+                    strong 👤 #{comentario.Usuario ? comentario.Usuario.nombre : 'Usuario'}
+                  p.mb-0= comentario.contenido
+
+                h6.mb-2 Motivos de denuncia registrados:
+                if comentario.DenunciaComentarios && comentario.DenunciaComentarios.length > 0
+                  .list-group.mb-3
+                    each denuncia in comentario.DenunciaComentarios
+                      .list-group-item.list-group-item-warning
+                        .d-flex.justify-content-between.align-items-center
+                          strong 🚩 #{denuncia.motivo}
+                          small.text-muted #{new Date(denuncia.created_at).toLocaleString()}
+                        small.text-muted Reportado por: #{denuncia.Usuario ? denuncia.Usuario.nombre : 'Usuario'}
+                else
+                  p.text-muted Sin detalles de denuncia registrados.
+
+                .d-flex.gap-2
+                  button.btn.btn-danger.btn-sm.delete-reported-comment-btn(type="button" data-id=comentario.id)
+                    | 🗑️ Eliminar comentario
+                  button.btn.btn-outline-success.btn-sm.dismiss-comment-reports-btn(type="button" data-id=comentario.id)
+                    | ✅ Desestimar denuncias
+    else
+      .alert.alert-success.text-center.py-4
+        h4 ✅ Sin comentarios denunciados
+        p.mb-0 No tienes comentarios denunciados pendientes de revisión en tus publicaciones.
+
+block scripts
+  script.
+    document.querySelectorAll('.delete-reported-comment-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('¿Eliminar este comentario permanentemente?')) return;
+        const id = btn.dataset.id;
+        try {
+          const res = await fetch(`/api/comments/${id}`, {
+            method: 'DELETE',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error || 'Error al eliminar comentario');
+          }
+        } catch (err) {
+          alert('Error al eliminar comentario');
+        }
+      });
+    });
+
+    document.querySelectorAll('.dismiss-comment-reports-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('¿Desestimar las denuncias y conservar este comentario?')) return;
+        const id = btn.dataset.id;
+        try {
+          const res = await fetch(`/api/comments/${id}/dismiss-reports`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          const data = await res.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.error || 'Error al desestimar denuncias');
+          }
+        } catch (err) {
+          alert('Error al desestimar denuncias');
+        }
+      });
+    });

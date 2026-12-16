@@ -32,7 +32,7 @@ block content
               // Galería de imágenes
               - const imagenes = post.Imagens || post.Imagenes || []
               if imagenes.length > 0
-                #imageCarousel.carousel.slide(data-bs-ride="carousel")
+                #imageCarousel.carousel.slide
                   .carousel-inner
                     each imagen, index in imagenes
                       .carousel-item(class=index === 0 ? 'active' : '' style="position: relative;")
@@ -51,10 +51,11 @@ block content
                             style="position: absolute; bottom: 10px; right: 10px; z-index: 10;"
                           ) 🚩 Denunciar imagen
                   
-                  button.carousel-control-prev(type="button" data-bs-target="#imageCarousel" data-bs-slide="prev")
-                    span.carousel-control-prev-icon
-                  button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
-                    span.carousel-control-next-icon
+                  if imagenes.length > 1
+                    button.carousel-control-prev(type="button" data-bs-target="#imageCarousel" data-bs-slide="prev")
+                      span.carousel-control-prev-icon
+                    button.carousel-control-next(type="button" data-bs-target="#imageCarousel" data-bs-slide="next")
+                      span.carousel-control-next-icon
                   
                   // Componente de valoración
                   .rating-container.mt-4.p-3.bg-light.rounded.mx-auto(style="max-width: 400px" data-imagen-id=imagenes.length > 0 ? imagenes[0].id : '')
@@ -100,21 +101,55 @@ block content
               h5.mb-0 Acciones
             .card-body
               if user && user.id === post.usuario_id
-                a.btn.btn-warning.w-100.mb-2(href=`/posts/${post.id}/edit`)
-                  | ✏️ Editar publicación
+                if tieneDenuncias
+                  button.btn.btn-secondary.w-100.mb-2(type="button" disabled)
+                    | 🔒 Edición bloqueada (denunciada)
+                  small.text-muted.d-block.mb-2 Las publicaciones con denuncias registradas no pueden modificarse.
+                else
+                  a.btn.btn-warning.w-100.mb-2(href=`/posts/${post.id}/edit`)
+                    | ✏️ Editar publicación
                 button.btn.btn-danger.w-100#deletePostBtn
                   | 🗑️ Eliminar publicación
               else if user
                 - const primeraImagen = imagenes[0]
-                if primeraImagen && primeraImagen.licencia === 'copyright'
-                  button.btn.btn-success.w-100.mb-2.me-interesa-btn(data-imagen-id=primeraImagen.id)
-                    | 💚 Me interesa esta imagen
-                else
-                  button.btn.btn-secondary.w-100.mb-2.disabled
-                    | 🔒 Me interesa (solo con copyright)
+                if primeraImagen
+                  button#meInteresaActionBtn.btn.w-100.mb-2.me-interesa-btn(
+                    type="button"
+                    data-imagen-id=primeraImagen.id
+                    class=primeraImagen.licencia === 'copyright' ? 'btn-success' : 'btn-secondary'
+                    disabled=(primeraImagen.licencia !== 'copyright')
+                  )
+                    if primeraImagen.licencia === 'copyright'
+                      | 💚 Me interesa esta imagen
+                    else
+                      | 🔒 Me interesa (solo con copyright)
               else
                 a.btn.btn-primary.w-100(href='/login')
                   | Inicia sesión para interactuar
+
+              if user
+                hr
+                button#toggleFavoriteBtn.btn.w-100.mb-2(
+                  type="button"
+                  data-post-id=post.id
+                  class=isFavorite ? 'btn-warning' : 'btn-outline-warning'
+                )
+                  if isFavorite
+                    | 💛 En Favoritos
+                  else
+                    | ⭐ Guardar en Favoritos
+                button.btn.btn-outline-primary.w-100(
+                  type="button"
+                  data-bs-toggle="modal"
+                  data-bs-target="#collectionModal"
+                )
+                  | 📁 Guardar en colección
+
+                if savedCollections && savedCollections.length > 0
+                  .mt-2
+                    small.text-muted.d-block Guardada en:
+                    each col in savedCollections
+                      a.badge.bg-info.text-dark.text-decoration-none.me-1.mt-1(href=`/collections/${col.id}`) #{col.nombre}
     
     // Sección de comentarios
     .card.mt-4
@@ -134,17 +169,21 @@ block content
             span.ms-2 Cargando comentarios...
         
         if user
-          hr
-          form#commentForm
-            .mb-2
-              label.form-label Escribir un comentario
-              textarea.form-control(rows="2" placeholder="Escribe tu comentario..." maxlength="500")
-              small.text-muted
-                span#charCount 0
-                | /500 caracteres
-            .text-end
-              button.btn.btn-primary(type="submit")
-                | Publicar comentario
+          if post.comentarios_abiertos
+            hr
+            form#commentForm
+              .mb-2
+                label.form-label Escribir un comentario
+                textarea.form-control(rows="2" placeholder="Escribe tu comentario..." maxlength="500")
+                small.text-muted
+                  span#charCount 0
+                  | /500 caracteres
+              .text-end
+                button.btn.btn-primary(type="submit")
+                  | Publicar comentario
+          else
+            .alert.alert-secondary.mt-3
+              | 🔒 Los comentarios están cerrados por el autor.
         else
           .alert.alert-info.mt-3
             | Para comentar, debes 
@@ -168,15 +207,70 @@ block content
           button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
           button.btn.btn-success(type="submit" form="interestForm") Enviar interés
 
+  .modal.fade#reportImageModal(tabindex="-1")
+    .modal-dialog
+      .modal-content
+        .modal-header.bg-danger.text-white
+          h5.modal-title 🚩 Denunciar imagen
+          button.btn-close.btn-close-white(type="button" data-bs-dismiss="modal")
+        .modal-body
+          form#reportImageForm
+            input(type="hidden" id="reportImagenId")
+            .mb-3
+              label.form-label(for="reportMotivo") Motivo de la denuncia *
+              select.form-select#reportMotivo(name="motivo" required)
+                option(value="") Selecciona un motivo...
+                option(value="Contenido inapropiado") Contenido inapropiado
+                option(value="Infracción de copyright / plagio") Infracción de copyright / plagio
+                option(value="Spam o publicidad") Spam o publicidad
+                option(value="Violencia o contenido ofensivo") Violencia o contenido ofensivo
+                option(value="Información falsa") Información falsa
+                option(value="Otro") Otro
+            .mb-3
+              label.form-label(for="reportDescripcion") Descripción *
+              textarea.form-control#reportDescripcion(name="descripcion" rows="3" required placeholder="Describe por qué denuncias esta publicación...")
+            .alert.alert-warning.mb-0
+              small ⚠️ Una vez denunciada, la publicación no podrá ser modificada por su autor y será evaluada si acumula denuncias.
+        .modal-footer
+          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
+          button.btn.btn-danger(type="submit" form="reportImageForm") Enviar denuncia
+
+  if user
+    .modal.fade#collectionModal(tabindex="-1")
+      .modal-dialog
+        .modal-content
+          .modal-header.bg-primary.text-white
+            h5.modal-title 📁 Guardar en colección
+            button.btn-close.btn-close-white(type="button" data-bs-dismiss="modal")
+          .modal-body
+            form#collectionForm
+              input(type="hidden" id="collectionPostId" value=post.id)
+              .mb-3
+                label.form-label(for="collectionSelect") Selecciona una colección
+                select.form-select#collectionSelect
+                  if userCollections && userCollections.length > 0
+                    each col in userCollections
+                      option(value=col.id)= col.nombre
+                  option(value="__new__") ➕ Crear nueva colección...
+              .mb-3#newCollectionGroup(style="display: none;")
+                label.form-label(for="newCollectionName") Nombre de la nueva colección
+                input.form-control#newCollectionName(type="text" maxlength="100" placeholder='Ej: "Paisajes", "Ideas", "Inspiración"')
+              small.text-muted 🔒 Tus colecciones son privadas y no permiten duplicar la misma publicación.
+          .modal-footer
+            button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
+            button.btn.btn-primary(type="submit" form="collectionForm") Guardar
+
 block scripts
   // Variables globales
   script.
     const imagenes = !{JSON.stringify(post.Imagens || post.Imagenes || [])};
-    const imagenId = imagenes.length > 0 ? imagenes[0].id : null;
+    let imagenId = imagenes.length > 0 ? imagenes[0].id : null;
     const esDueñoPublicacion = #{user && user.id === post.usuario_id ? 'true' : 'false'};
+    const esAdmin = #{user && user.rol === 'admin' ? 'true' : 'false'};
     const userId = #{user && user.id ? user.id : 'null'};
     const postId = #{post && post.id ? post.id : 'null'};
   
   // Scripts externos
   script(src='/js/scriptImagen.js')
   script(src='/js/scriptInteres.js')
+  script(src='/js/scriptColecciones.js')

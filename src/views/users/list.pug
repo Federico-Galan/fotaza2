@@ -41,9 +41,15 @@ block content
                 
                 if user && user.id !== usuario.id
                   hr
-                  button.btn.btn-sm.btn-outline-primary.follow-btn.w-100(data-user-id=usuario.id data-following="false")
-                    i.fas.fa-user-plus.me-1
-                    | Seguir
+                  if usuario.isFollowing
+                    button.btn.btn-sm.btn-success.w-100(disabled)
+                      i.fas.fa-user-check.me-1
+                      | Siguiendo
+                  else
+                    button.btn.btn-sm.btn-outline-primary.follow-btn.w-100(data-user-id=usuario.id data-following="false")
+                      i.fas.fa-user-plus.me-1
+                      | Seguir
+      include ../partials/pagination.pug
     else
       .alert.alert-info
         | No hay usuarios registrados

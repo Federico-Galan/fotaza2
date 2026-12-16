@@ -69,6 +69,7 @@ block content
               .card-footer.bg-transparent
                 small.text-muted
                   | 📷 #{publicacion.Imagens ? publicacion.Imagens.length : 0} imágenes
+      include ../partials/pagination.pug
     else
       .alert.alert-info.text-center
         h4 No se encontraron imágenes

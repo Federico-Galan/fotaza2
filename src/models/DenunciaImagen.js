@@ -46,6 +46,10 @@ const DenunciaImagen = sequelize.define('DenunciaImagen', {
         {
             unique: true,
             fields: ['imagen_id', 'usuario_id']
+        },
+        {
+            name: 'idx_denuncias_imagenes_estado',
+            fields: ['estado']
         }
     ]
 });

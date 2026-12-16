@@ -290,18 +290,24 @@ const uploadWatermarkFree = async (req, res) => {
             bind: [urlSinMarca, interesId]
         });
         
-        res.json({
-            success: true,
-            message: 'Versión sin marca de agua subida correctamente',
-            url: urlSinMarca
-        });
+        if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+            return res.json({
+                success: true,
+                message: 'Versión sin marca de agua subida correctamente',
+                url: urlSinMarca
+            });
+        }
+        return res.redirect('/my-interests');
         
     } catch (error) {
         console.error('Error en uploadWatermarkFree:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Error al subir la imagen'
-        });
+        if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+            return res.status(500).json({
+                success: false,
+                error: 'Error al subir la imagen'
+            });
+        }
+        return res.status(500).send('Error al subir la imagen');
     }
 };
 

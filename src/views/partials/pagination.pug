@@ -1,0 +1,36 @@
+if paginacion && paginacion.totalPages > 1
+  nav.mt-4(aria-label="Paginación")
+    ul.pagination.justify-content-center
+      li.page-item(class=!paginacion.hasPrev ? 'disabled' : '')
+        a.page-link(href=paginacion.hasPrev ? buildPageUrl(paginacionBaseUrl, paginacionQuery, paginacion.currentPage - 1) : '#')
+          | « Anterior
+
+      - const maxVisible = 5
+      - let startPage = Math.max(1, paginacion.currentPage - Math.floor(maxVisible / 2))
+      - let endPage = Math.min(paginacion.totalPages, startPage + maxVisible - 1)
+      - startPage = Math.max(1, endPage - maxVisible + 1)
+
+      if startPage > 1
+        li.page-item
+          a.page-link(href=buildPageUrl(paginacionBaseUrl, paginacionQuery, 1)) 1
+        if startPage > 2
+          li.page-item.disabled
+            span.page-link ...
+
+      - for (let p = startPage; p <= endPage; p++)
+        li.page-item(class=p === paginacion.currentPage ? 'active' : '')
+          a.page-link(href=buildPageUrl(paginacionBaseUrl, paginacionQuery, p))= p
+
+      if endPage < paginacion.totalPages
+        if endPage < paginacion.totalPages - 1
+          li.page-item.disabled
+            span.page-link ...
+        li.page-item
+          a.page-link(href=buildPageUrl(paginacionBaseUrl, paginacionQuery, paginacion.totalPages))= paginacion.totalPages
+
+      li.page-item(class=!paginacion.hasNext ? 'disabled' : '')
+        a.page-link(href=paginacion.hasNext ? buildPageUrl(paginacionBaseUrl, paginacionQuery, paginacion.currentPage + 1) : '#')
+          | Siguiente »
+
+  p.text-center.text-muted.small.mt-1
+    | Página #{paginacion.currentPage} de #{paginacion.totalPages} (#{paginacion.totalItems} resultados)

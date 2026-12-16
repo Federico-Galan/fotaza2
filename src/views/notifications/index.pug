@@ -32,6 +32,8 @@ block content
                   - emoji = '👥'
                 else if notif.tipo === 'denuncia_comentario'
                   - emoji = '🚩'
+                else if notif.tipo === 'denuncia_imagen'
+                  - emoji = '🛡️'
                 span(style="font-size: 1.5rem;") #{emoji}
               
               .col
@@ -45,28 +47,54 @@ block content
                     
                     span.ms-1
                       if notif.tipo === 'comentario'
-                        | comentó en una de tus publicaciones
+                        | comentó en tu publicación
                       else if notif.tipo === 'valoracion'
-                        | valoró una de tus imágenes
+                        | valoró una imagen de tu publicación
                       else if notif.tipo === 'me_interesa'
-                        | está interesado en una de tus imágenes
+                        | está interesado en una imagen de tu publicación
                       else if notif.tipo === 'nuevo_seguidor'
                         | comenzó a seguirte
                       else if notif.tipo === 'denuncia_comentario'
-                        | se denunció un comentario en tu publicación
+                        | denunció un comentario en tu publicación
+                      else if notif.tipo === 'denuncia_imagen'
+                        | reportó una publicación que requiere validación
                       else
                         | interactuó con tu contenido
-                    
-                    .small.text-muted.mt-1
-                      | 🕐 #{new Date(notif.created_at).toLocaleString()}
+                      if notif.detalle && notif.detalle.publicacionTitulo && notif.detalle.postUrl
+                        | : 
+                        a.fw-semibold.text-decoration-none(href=notif.detalle.postUrl)= `"${notif.detalle.publicacionTitulo}"`
+
+                    if notif.detalle && notif.detalle.comentarioTexto
+                      .mt-2.p-2.bg-white.border.rounded.small
+                        if notif.tipo === 'denuncia_comentario'
+                          div
+                            strong Comentario de #{notif.detalle.comentarioAutor}: 
+                            span "#{notif.detalle.comentarioTexto}"
+                          if notif.detalle.motivoDenuncia
+                            .text-danger.mt-1
+                              strong Motivo: 
+                              span #{notif.detalle.motivoDenuncia}
+                        else
+                          span "#{notif.detalle.comentarioTexto}"
+                    else if notif.detalle && notif.detalle.eliminado
+                      .small.text-muted.mt-1.fst-italic (El comentario referenciado ya fue eliminado)
+
+                    .d-flex.flex-wrap.align-items-center.gap-3.mt-2
+                      small.text-muted 🕐 #{new Date(notif.created_at).toLocaleString()}
+                      if notif.tipo === 'denuncia_comentario'
+                        a.btn.btn-sm.btn-outline-danger(href='/my-reported-comments') 🚩 Revisar comentario denunciado
+                      if notif.detalle && notif.detalle.postUrl
+                        a.small.text-decoration-none(href=notif.detalle.postUrl) 👁️ Ver publicación
+                      else if notif.detalle && notif.detalle.actionUrl && notif.tipo !== 'denuncia_comentario'
+                        a.small.text-decoration-none(href=notif.detalle.actionUrl) 🔗 Ver detalle
+                      if notif.tipo === 'me_interesa'
+                        a.small.text-decoration-none(href='/my-interests') 💚 Ir a solicitudes
+                      if notif.tipo === 'denuncia_imagen'
+                        a.small.text-decoration-none(href='/admin/reports') 🛡️ Ir al panel de validación
                   
                   if !notif.leida
                     button.btn.btn-sm.btn-outline-primary.mark-read-btn(data-id=notif.id)
                       | ✓ Marcar como leída
-          
-          if notif.tipo === 'comentario' && notif.referencia_id
-            .small.text-muted.mt-1.ms-4.ps-4
-              | 💬 Ver comentario
     else
       .alert.alert-info.text-center.py-5
         h4 🔕 No tienes notificaciones

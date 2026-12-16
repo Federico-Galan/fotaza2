@@ -1,7 +1,7 @@
-const { Notificacion, Usuario } = require('../models');
+const { Notificacion, Usuario, Comentario, Imagen, Publicacion, DenunciaComentario } = require('../models');
 const { Op } = require('sequelize');
 
-// Obtener todas las notificaciones del usuario actual
+// Obtener todas las notificaciones del usuario actual con detalle de referencia
 const getNotifications = async (req, res) => {
     try {
         const usuarioId = req.session.userId;
@@ -18,6 +18,112 @@ const getNotifications = async (req, res) => {
             ],
             order: [['created_at', 'DESC']]
         });
+
+        const notifList = notificaciones.map(n => n.toJSON());
+
+        const commentIds = [...new Set(
+            notifList
+                .filter(n => (n.tipo === 'comentario' || n.tipo === 'denuncia_comentario') && n.referencia_id)
+                .map(n => n.referencia_id)
+        )];
+        const imageIds = [...new Set(
+            notifList
+                .filter(n => (n.tipo === 'valoracion' || n.tipo === 'me_interesa') && n.referencia_id)
+                .map(n => n.referencia_id)
+        )];
+        const postIds = [...new Set(
+            notifList
+                .filter(n => n.tipo === 'denuncia_imagen' && n.referencia_id)
+                .map(n => n.referencia_id)
+        )];
+
+        const [comentariosRows, imagenesRows, publicacionesRows] = await Promise.all([
+            commentIds.length > 0
+                ? Comentario.findAll({
+                    where: { id: { [Op.in]: commentIds } },
+                    include: [
+                        { model: Usuario, as: 'Usuario', attributes: ['id', 'nombre'] },
+                        {
+                            model: Imagen,
+                            as: 'Imagen',
+                            attributes: ['id', 'publicacion_id'],
+                            include: [{ model: Publicacion, as: 'Publicacion', attributes: ['id', 'titulo'] }]
+                        },
+                        {
+                            model: DenunciaComentario,
+                            attributes: ['motivo', 'created_at']
+                        }
+                    ]
+                })
+                : Promise.resolve([]),
+            imageIds.length > 0
+                ? Imagen.findAll({
+                    where: { id: { [Op.in]: imageIds } },
+                    attributes: ['id', 'publicacion_id'],
+                    include: [{ model: Publicacion, as: 'Publicacion', attributes: ['id', 'titulo'] }]
+                })
+                : Promise.resolve([]),
+            postIds.length > 0
+                ? Publicacion.findAll({
+                    where: { id: { [Op.in]: postIds } },
+                    attributes: ['id', 'titulo']
+                })
+                : Promise.resolve([])
+        ]);
+
+        const commentMap = new Map(comentariosRows.map(c => [c.id, c.toJSON()]));
+        const imageMap = new Map(imagenesRows.map(i => [i.id, i.toJSON()]));
+        const postMap = new Map(publicacionesRows.map(p => [p.id, p.toJSON()]));
+
+        const notificacionesEnriquecidas = notifList.map(n => {
+            let detalle = null;
+
+            if ((n.tipo === 'comentario' || n.tipo === 'denuncia_comentario') && n.referencia_id) {
+                const com = commentMap.get(n.referencia_id);
+                if (com) {
+                    const pub = com.Imagen && com.Imagen.Publicacion ? com.Imagen.Publicacion : null;
+                    const motivos = (com.DenunciaComentarios || []).map(d => d.motivo).filter(Boolean);
+                    detalle = {
+                        eliminado: false,
+                        comentarioTexto: com.contenido,
+                        comentarioAutor: com.Usuario ? com.Usuario.nombre : 'Usuario',
+                        motivoDenuncia: motivos.length > 0 ? motivos.join(' / ') : null,
+                        publicacionId: pub ? pub.id : null,
+                        publicacionTitulo: pub ? pub.titulo : null,
+                        postUrl: pub ? `/posts/${pub.id}` : null,
+                        actionUrl: n.tipo === 'denuncia_comentario' ? '/my-reported-comments' : (pub ? `/posts/${pub.id}` : null)
+                    };
+                } else {
+                    detalle = {
+                        eliminado: true,
+                        actionUrl: n.tipo === 'denuncia_comentario' ? '/my-reported-comments' : null
+                    };
+                }
+            } else if ((n.tipo === 'valoracion' || n.tipo === 'me_interesa') && n.referencia_id) {
+                const img = imageMap.get(n.referencia_id);
+                const pub = img && img.Publicacion ? img.Publicacion : null;
+                detalle = {
+                    publicacionId: pub ? pub.id : null,
+                    publicacionTitulo: pub ? pub.titulo : null,
+                    postUrl: pub ? `/posts/${pub.id}` : null,
+                    actionUrl: n.tipo === 'me_interesa' ? '/my-interests' : (pub ? `/posts/${pub.id}` : null)
+                };
+            } else if (n.tipo === 'denuncia_imagen' && n.referencia_id) {
+                const pub = postMap.get(n.referencia_id);
+                detalle = {
+                    publicacionId: pub ? pub.id : n.referencia_id,
+                    publicacionTitulo: pub ? pub.titulo : null,
+                    postUrl: `/posts/${pub ? pub.id : n.referencia_id}`,
+                    actionUrl: '/admin/reports'
+                };
+            } else if (n.tipo === 'nuevo_seguidor' && n.usuario_origen_id) {
+                detalle = {
+                    actionUrl: `/users/${n.usuario_origen_id}`
+                };
+            }
+
+            return { ...n, detalle };
+        });
         
         // Contar no leídas
         const noLeidasCount = await Notificacion.count({
@@ -29,7 +135,7 @@ const getNotifications = async (req, res) => {
         
         res.render('notifications/index', {
             title: 'Mis Notificaciones',
-            notificaciones: notificaciones.map(n => n.toJSON()),
+            notificaciones: notificacionesEnriquecidas,
             noLeidasCount: noLeidasCount,
             user: {
                 id: req.session.userId,
